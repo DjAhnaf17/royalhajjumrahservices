@@ -1,0 +1,229 @@
+import { prisma } from "@/lib/prisma";
+import {
+  SAMPLE_CATEGORIES,
+  SAMPLE_FAQS,
+  SAMPLE_PACKAGES,
+  SAMPLE_PRODUCTS,
+  SAMPLE_TESTIMONIALS,
+} from "@/lib/sample-data";
+import type { ProductCardData, TravelPackageData } from "@/types";
+
+function hasDatabaseConfigured(): boolean {
+  const url = process.env.DATABASE_URL;
+  return Boolean(url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]"));
+}
+
+export async function getProductCategories() {
+  if (!hasDatabaseConfigured()) {
+    return SAMPLE_CATEGORIES;
+  }
+
+  try {
+    const categories = await prisma.productCategory.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: "asc" },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+        imageUrl: true,
+      },
+    });
+    return categories.length > 0 ? categories : SAMPLE_CATEGORIES;
+  } catch {
+    return SAMPLE_CATEGORIES;
+  }
+}
+
+export async function getProducts(options?: {
+  categorySlug?: string;
+  search?: string;
+  featuredOnly?: boolean;
+  sort?: "featured" | "price-asc" | "price-desc" | "newest";
+}): Promise<ProductCardData[]> {
+  if (!hasDatabaseConfigured()) {
+    let list = [...SAMPLE_PRODUCTS];
+    if (options?.featuredOnly) list = list.filter((p) => p.isFeatured);
+    if (options?.categorySlug && options.categorySlug !== "all") {
+      list = list.filter((p) => p.categorySlug === options.categorySlug);
+    }
+    if (options?.search) {
+      const q = options.search.toLowerCase();
+      list = list.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          (p.subtitle?.toLowerCase().includes(q) ?? false) ||
+          p.categoryName.toLowerCase().includes(q)
+      );
+    }
+    if (options?.sort === "price-asc") list.sort((a, b) => a.price - b.price);
+    if (options?.sort === "price-desc") list.sort((a, b) => b.price - a.price);
+    return list;
+  }
+
+  try {
+    const products = await prisma.product.findMany({
+      where: {
+        isActive: true,
+        ...(options?.featuredOnly ? { isFeatured: true } : {}),
+        ...(options?.categorySlug && options.categorySlug !== "all"
+          ? { category: { slug: options.categorySlug } }
+          : {}),
+        ...(options?.search
+          ? {
+              OR: [
+                { name: { contains: options.search, mode: "insensitive" } },
+                { subtitle: { contains: options.search, mode: "insensitive" } },
+                { description: { contains: options.search, mode: "insensitive" } },
+              ],
+            }
+          : {}),
+      },
+      include: {
+        category: true,
+        images: { orderBy: { sortOrder: "asc" } },
+        variants: { where: { isActive: true }, orderBy: { isDefault: "desc" } },
+        inventory: true,
+        reviews: { where: { isApproved: true }, select: { rating: true } },
+      },
+      orderBy:
+        options?.sort === "price-asc"
+          ? { price: "asc" }
+          : options?.sort === "price-desc"
+          ? { price: "desc" }
+          : options?.sort === "newest"
+          ? { createdAt: "desc" }
+          : [{ isFeatured: "desc" }, { createdAt: "desc" }],
+    });
+
+    return products.map((p) => {
+      const primaryImg = p.images.find((i) => i.isPrimary) ?? p.images[0];
+      const defaultVar = p.variants.find((v) => v.isDefault) ?? p.variants[0];
+      const totalStock = p.inventory.reduce(
+        (sum, inv) => sum + Math.max(0, inv.quantity - inv.reservedQuantity),
+        0
+      );
+      const reviewCount = p.reviews.length;
+      const averageRating =
+        reviewCount > 0
+          ? Number(
+              (
+                p.reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+              ).toFixed(1)
+            )
+          : null;
+
+      return {
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+        subtitle: p.subtitle,
+        categoryName: p.category.name,
+        categorySlug: p.category.slug,
+        price: Number(p.price),
+        compareAtPrice: p.compareAtPrice ? Number(p.compareAtPrice) : null,
+        currency: p.currency,
+        primaryImage: primaryImg?.url || "/images/products/ihram-cotton.jpg",
+        primaryImageAlt: primaryImg?.altText || p.name,
+        stockQuantity: totalStock,
+        averageRating,
+        reviewCount,
+        isFeatured: p.isFeatured,
+        defaultVariantId: defaultVar?.id ?? null,
+        defaultVariantName: defaultVar?.name ?? null,
+      };
+    });
+  } catch {
+    return SAMPLE_PRODUCTS;
+  }
+}
+
+export async function getTravelPackages(options?: {
+  type?: "HAJJ" | "UMRAH" | "CUSTOM_PILGRIMAGE" | "VISA_ONLY";
+  featuredOnly?: boolean;
+}): Promise<TravelPackageData[]> {
+  if (!hasDatabaseConfigured()) {
+    let list = [...SAMPLE_PACKAGES];
+    if (options?.type) list = list.filter((p) => p.pilgrimageType === options.type);
+    return list;
+  }
+
+  try {
+    const packages = await prisma.travelPackage.findMany({
+      where: {
+        isActive: true,
+        ...(options?.type ? { pilgrimageType: options.type } : {}),
+        ...(options?.featuredOnly ? { isFeatured: true } : {}),
+      },
+      include: {
+        features: { orderBy: { sortOrder: "asc" } },
+      },
+      orderBy: [{ isFeatured: "desc" }, { pricePerPerson: "asc" }],
+    });
+
+    return packages.map((pkg) => ({
+      id: pkg.id,
+      slug: pkg.slug,
+      name: pkg.name,
+      pilgrimageType: pkg.pilgrimageType,
+      tier: pkg.tier,
+      durationDays: pkg.durationDays,
+      durationNights: pkg.durationNights,
+      departureCities: pkg.departureCities,
+      departureDate: pkg.departureDate ? pkg.departureDate.toISOString() : null,
+      makkahHotel: pkg.makkahHotel,
+      makkahDistance: pkg.makkahDistance,
+      madinahHotel: pkg.madinahHotel,
+      madinahDistance: pkg.madinahDistance,
+      accommodationBasis: pkg.accommodationBasis,
+      pricePerPerson: Number(pkg.pricePerPerson),
+      currency: pkg.currency,
+      seatsAvailable: pkg.seatsAvailable,
+      seatsTotal: pkg.seatsTotal,
+      imageUrl: pkg.imageUrl,
+      shortDescription: pkg.shortDescription,
+      fullDescription: pkg.fullDescription,
+      features: pkg.features.map((f) => ({
+        id: f.id,
+        title: f.title,
+        detail: f.detail,
+        isIncluded: f.isIncluded,
+      })),
+    }));
+  } catch {
+    return SAMPLE_PACKAGES;
+  }
+}
+
+export async function getPublishedTestimonials() {
+  if (!hasDatabaseConfigured()) {
+    return SAMPLE_TESTIMONIALS;
+  }
+
+  try {
+    const items = await prisma.testimonial.findMany({
+      where: { isPublished: true },
+      orderBy: { sortOrder: "asc" },
+    });
+    return items.length > 0 ? items : SAMPLE_TESTIMONIALS;
+  } catch {
+    return SAMPLE_TESTIMONIALS;
+  }
+}
+
+export async function getPublishedFaqs() {
+  if (!hasDatabaseConfigured()) {
+    return SAMPLE_FAQS;
+  }
+
+  try {
+    const items = await prisma.faq.findMany({
+      where: { isPublished: true },
+      orderBy: { sortOrder: "asc" },
+    });
+    return items.length > 0 ? items : SAMPLE_FAQS;
+  } catch {
+    return SAMPLE_FAQS;
+  }
+}
