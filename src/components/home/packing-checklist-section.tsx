@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { motion } from "motion/react";
 import { Check, CheckSquare, ShoppingBag, Square } from "lucide-react";
 import type { ProductCardData } from "@/types";
 import { useCart } from "@/components/layout/cart-provider";
@@ -64,13 +65,13 @@ export function PackingChecklistSection({
   return (
     <section id="packing-checklist" className="bg-ivory py-20 lg:py-24 border-t border-border/70">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <RevealOnScroll className="rounded-3xl border border-gold/35 bg-white p-6 sm:p-10 shadow-lg">
-          <div className="grid gap-10 lg:grid-cols-12 items-start">
-            <div className="lg:col-span-5 space-y-5">
+        <RevealOnScroll className="rounded-3xl border border-gold/35 bg-white p-5 sm:p-10 shadow-lg">
+          <div className="grid gap-8 lg:gap-10 lg:grid-cols-12 items-start">
+            <div className="lg:col-span-5 space-y-5 text-center lg:text-left">
               <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-dark">
                 Smart Bundle Builder
               </span>
-              <h2 className="font-serif text-3xl font-bold text-forest">
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-forest">
                 Interactive Pilgrimage Packing Checklist
               </h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
@@ -79,7 +80,7 @@ export function PackingChecklistSection({
               </p>
 
               {/* Readiness Progress */}
-              <div className="rounded-2xl border border-border bg-ivory/70 p-5 space-y-3">
+              <div className="rounded-2xl border border-border bg-ivory/70 p-4 sm:p-5 space-y-3 text-left">
                 <div className="flex items-center justify-between text-xs font-semibold text-forest">
                   <span>Packing Readiness</span>
                   <span>
@@ -88,9 +89,11 @@ export function PackingChecklistSection({
                   </span>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-beige-soft">
-                  <div
-                    className="h-full rounded-full bg-emerald-deep transition-all duration-300"
-                    style={{ width: `${readinessPercent}%` }}
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${readinessPercent}%` }}
+                    transition={{ type: "spring", stiffness: 260, damping: 28 }}
+                    className="h-full rounded-full bg-emerald-deep"
                   />
                 </div>
               </div>

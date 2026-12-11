@@ -7,7 +7,11 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
-import { RevealOnScroll } from "@/components/animations/motion-primitives";
+import {
+  RevealOnScroll,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/animations/motion-primitives";
 import { RoyalGlassCard } from "@/components/animations/royal-effects";
 
 const PILLARS = [
@@ -66,26 +70,26 @@ export function WhyChooseUsSection() {
           </p>
         </RevealOnScroll>
 
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {PILLARS.map((pillar, idx) => {
+        <StaggerGrid className="mt-10 sm:mt-12 grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {PILLARS.map((pillar) => {
             const Icon = pillar.icon;
             return (
-              <RevealOnScroll key={pillar.title} delay={idx * 0.05}>
-                <RoyalGlassCard className="h-full p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-deep/10 text-emerald-deep">
+              <StaggerItem key={pillar.title}>
+                <RoyalGlassCard className="h-full p-5 sm:p-7 text-center sm:text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+                  <div className="mx-auto sm:mx-0 flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-deep/10 text-emerald-deep">
                     <Icon className="h-6 w-6 text-emerald-deep" />
                   </div>
-                  <h3 className="mt-5 font-serif text-xl font-semibold text-forest">
+                  <h3 className="mt-4 sm:mt-5 font-serif text-lg sm:text-xl font-semibold text-forest">
                     {pillar.title}
                   </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+                  <p className="mt-2 sm:mt-2.5 text-sm leading-relaxed text-muted-foreground">
                     {pillar.description}
                   </p>
                 </RoyalGlassCard>
-              </RevealOnScroll>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerGrid>
       </div>
     </section>
   );

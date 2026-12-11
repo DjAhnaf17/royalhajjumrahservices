@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { Moon, RotateCcw } from "lucide-react";
 import {
   AmbientGoldenMotes,
@@ -102,17 +103,17 @@ export function DhikrCompanionSection() {
           <ArabesqueDivider dark className="pt-2" />
         </RevealOnScroll>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-12 items-center">
+        <div className="mt-8 sm:mt-10 grid gap-6 sm:gap-8 lg:grid-cols-12 items-center">
           {/* Left: Dhikr Selector + Arabic Display */}
           <div className="lg:col-span-7 space-y-5">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap justify-center lg:justify-start gap-2">
               {DHIKR_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
                   onClick={() => handleSelectPreset(preset)}
                   className={cn(
-                    "rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
+                    "rounded-full px-3.5 py-1.5 sm:px-4 sm:py-2 text-xs font-semibold transition-all cursor-pointer",
                     preset.id === selectedId
                       ? "bg-gold text-charcoal shadow-sm"
                       : "border border-gold/30 bg-white/5 text-ivory/85 hover:bg-white/10"
@@ -123,7 +124,7 @@ export function DhikrCompanionSection() {
               ))}
             </div>
 
-            <RoyalGlassCard dark className="p-7 sm:p-9 space-y-4">
+            <RoyalGlassCard dark className="p-6 sm:p-9 space-y-4 text-center sm:text-left">
               <div className="flex items-center justify-between text-xs uppercase tracking-[0.2em] text-gold-light">
                 <span>{active.label}</span>
                 <span>Cycle Goal: {target}</span>
@@ -138,7 +139,7 @@ export function DhikrCompanionSection() {
               <p className="text-sm italic text-ivory/80">
                 {active.transliteration}
               </p>
-              <div className="flex items-center gap-2 pt-2">
+              <div className="flex items-center justify-center sm:justify-start gap-2 pt-2">
                 <span className="text-xs text-ivory/65">Target cycle:</span>
                 {([33, 99] as const).map((t) => (
                   <button
@@ -161,12 +162,13 @@ export function DhikrCompanionSection() {
 
           {/* Right: Interactive Circular Tasbeeh Ring */}
           <div className="lg:col-span-5 flex flex-col items-center">
-            <RoyalGlassCard dark className="w-full max-w-sm p-8 flex flex-col items-center space-y-6">
-              <button
+            <RoyalGlassCard dark className="w-full max-w-sm p-6 sm:p-8 flex flex-col items-center space-y-5 sm:space-y-6">
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.93 }}
                 onClick={() => setCount((c) => c + 1)}
                 aria-label={`Increment ${active.label} tasbeeh count`}
-                className="group relative flex h-44 w-44 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-gold cursor-pointer active:scale-95 transition-transform"
+                className="group relative flex h-40 w-40 sm:h-44 sm:w-44 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-gold cursor-pointer"
               >
                 <svg className="h-full w-full -rotate-90" viewBox="0 0 132 132">
                   <circle
@@ -177,7 +179,7 @@ export function DhikrCompanionSection() {
                     strokeWidth="6"
                     fill="none"
                   />
-                  <circle
+                  <motion.circle
                     cx="66"
                     cy="66"
                     r="58"
@@ -186,20 +188,26 @@ export function DhikrCompanionSection() {
                     strokeLinecap="round"
                     fill="none"
                     strokeDasharray={circumference}
-                    strokeDashoffset={strokeDashoffset}
-                    className="transition-all duration-200"
+                    animate={{ strokeDashoffset }}
+                    transition={{ type: "spring", stiffness: 260, damping: 26 }}
                   />
                 </svg>
 
                 <div className="absolute inset-4 flex flex-col items-center justify-center rounded-full border border-gold/30 bg-forest/80 shadow-inner group-hover:border-gold/70 transition-colors">
-                  <span className="font-serif text-4xl font-bold text-gold-light">
+                  <motion.span
+                    key={count}
+                    initial={{ scale: 0.85, opacity: 0.7 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 450, damping: 22 }}
+                    className="font-serif text-4xl font-bold text-gold-light"
+                  >
                     {count}
-                  </span>
+                  </motion.span>
                   <span className="mt-1 text-[10px] uppercase tracking-[0.2em] text-ivory/75">
                     Tap to Count
                   </span>
                 </div>
-              </button>
+              </motion.button>
 
               <div className="flex w-full items-center justify-between border-t border-ivory/15 pt-4 text-xs">
                 <span className="text-ivory/75">

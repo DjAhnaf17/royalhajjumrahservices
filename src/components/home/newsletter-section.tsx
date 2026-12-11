@@ -46,7 +46,7 @@ export function NewsletterSection() {
   return (
     <section className="bg-emerald-deep py-20 text-ivory">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <RevealOnScroll className="rounded-3xl border border-gold/30 bg-forest/70 p-8 sm:p-12 text-center shadow-2xl">
+        <RevealOnScroll className="rounded-3xl border border-gold/30 bg-forest/70 p-6 sm:p-12 text-center shadow-2xl">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gold/20 text-gold">
             <Mail className="h-5 w-5" />
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   motion,
   MotionConfig,
@@ -19,7 +19,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
 export function ScrollProgressBar() {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
-    stiffness: 240,
+    stiffness: 260,
     damping: 32,
     restDelta: 0.001,
   });
@@ -44,7 +44,7 @@ export function RevealOnScroll({
   children,
   className,
   delay = 0,
-  yOffset = 22,
+  yOffset = 20,
 }: RevealProps) {
   const prefersReducedMotion = useReducedMotion();
 
@@ -57,11 +57,78 @@ export function RevealOnScroll({
       className={className}
       initial={{ opacity: 0, y: yOffset }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.14 }}
+      viewport={{ once: true, amount: 0.1 }}
       transition={{
-        duration: 0.6,
+        duration: 0.55,
         delay,
         ease: [0.22, 1, 0.36, 1],
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function StaggerGrid({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+
+  if (prefersReducedMotion) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      className={className}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.08 }}
+      variants={{
+        hidden: {},
+        visible: {
+          transition: {
+            staggerChildren: 0.06,
+          },
+        },
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function StaggerItem({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+
+  if (prefersReducedMotion) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      className={className}
+      variants={{
+        hidden: { opacity: 0, y: 18, scale: 0.98 },
+        visible: {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          transition: {
+            duration: 0.45,
+            ease: [0.22, 1, 0.36, 1],
+          },
+        },
       }}
     >
       {children}
@@ -78,19 +145,34 @@ interface TiltCardProps {
 export function TiltCard({
   children,
   className,
-  maxTilt = 4.5,
+  maxTilt = 4,
 }: TiltCardProps) {
   const prefersReducedMotion = useReducedMotion();
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const [canHover, setCanHover] = useState(false);
   const [spotlight, setSpotlight] = useState({ x: 50, y: 50, active: false });
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setCanHover(window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+    }
+  }, []);
 
   const rotateXRaw = useMotionValue(0);
   const rotateYRaw = useMotionValue(0);
   const rotateX = useSpring(rotateXRaw, { stiffness: 220, damping: 24 });
   const rotateY = useSpring(rotateYRaw, { stiffness: 220, damping: 24 });
 
-  if (prefersReducedMotion) {
-    return <div className={className}>{children}</div>;
+  if (prefersReducedMotion || !canHover) {
+    return (
+      <motion.div
+        whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+        transition={{ duration: 0.15 }}
+        className={className}
+      >
+        {children}
+      </motion.div>
+    );
   }
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -143,7 +225,7 @@ export function TiltCard({
 export function ParallaxLayer({
   children,
   className,
-  offset = 36,
+  offset = 32,
 }: {
   children: React.ReactNode;
   className?: string;

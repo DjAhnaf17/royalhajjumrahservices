@@ -97,20 +97,20 @@ export function DestinationsSection() {
       <AmbientGoldenMotes />
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <RevealOnScroll className="max-w-2xl">
+        <RevealOnScroll className="max-w-2xl mx-auto text-center lg:mx-0 lg:text-left">
           <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
             Makkah &amp; Madinah Gear
           </span>
           <h2 className="mt-2 font-serif text-3xl font-bold sm:text-4xl">
             Prepared for Makkah &amp; Madinah
           </h2>
-          <p className="mt-3 text-base text-ivory/80">
+          <p className="mt-3 text-sm sm:text-base text-ivory/80">
             Select a landmark below to see which essentials suit that part of
             your journey.
           </p>
         </RevealOnScroll>
 
-        <div className="mt-12 grid gap-8 lg:grid-cols-2">
+        <div className="mt-10 sm:mt-12 grid gap-6 sm:gap-8 lg:grid-cols-2">
           {DESTINATIONS.map((dest, idx) => {
             const activeIdx = selectedLandmarks[dest.name] ?? 0;
             const activeLandmark = dest.landmarks[activeIdx];
@@ -119,7 +119,7 @@ export function DestinationsSection() {
               <RevealOnScroll key={dest.name} delay={idx * 0.1}>
                 <TiltCard maxTilt={3}>
                   <article className="royal-glass-dark group relative flex h-full flex-col overflow-hidden rounded-3xl shadow-2xl">
-                    <div className="relative h-72 sm:h-80 w-full overflow-hidden">
+                    <div className="relative h-60 sm:h-80 w-full overflow-hidden">
                       <Image
                         src={dest.image}
                         alt={dest.name}

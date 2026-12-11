@@ -106,14 +106,14 @@ export function PilgrimageJourneySection() {
   return (
     <section className="bg-white py-20 lg:py-28 border-t border-border/70">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <RevealOnScroll className="max-w-2xl">
+        <RevealOnScroll className="mx-auto max-w-2xl text-center lg:mx-0 lg:text-left">
           <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-dark">
             Interactive Ritual Companion
           </span>
           <h2 className="mt-2 font-serif text-3xl font-bold text-forest sm:text-4xl">
             Step-by-Step Sacred Journey Guide
           </h2>
-          <p className="mt-3 text-base text-muted-foreground">
+          <p className="mt-3 text-sm sm:text-base text-muted-foreground">
             Walk through each milestone of Umrah and Hajj preparation with
             authentic supplications and practical packing readiness.
           </p>
@@ -121,21 +121,22 @@ export function PilgrimageJourneySection() {
 
         {/* Stepper Bar */}
         <div
-          className="mt-10 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"
+          className="mt-8 sm:mt-10 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"
           role="tablist"
           aria-label="Pilgrimage steps"
         >
           {JOURNEY_STEPS.map((item, idx) => {
             const selected = idx === activeIndex;
             return (
-              <button
+              <motion.button
                 key={item.step}
                 type="button"
                 role="tab"
                 aria-selected={selected}
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
                 onClick={() => setActiveIndex(idx)}
                 className={cn(
-                  "flex flex-col items-start rounded-2xl border p-4 text-left transition-all cursor-pointer",
+                  "relative flex flex-col items-start rounded-2xl border p-3.5 sm:p-4 text-left transition-colors cursor-pointer last:col-span-2 sm:last:col-span-1",
                   selected
                     ? "border-emerald-deep bg-emerald-deep text-ivory shadow-md"
                     : "border-border bg-ivory/70 text-forest hover:border-gold hover:bg-white"
@@ -160,7 +161,7 @@ export function PilgrimageJourneySection() {
                 >
                   {item.subtitle}
                 </span>
-              </button>
+              </motion.button>
             );
           })}
         </div>

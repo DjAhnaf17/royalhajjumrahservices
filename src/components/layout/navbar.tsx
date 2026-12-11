@@ -174,15 +174,15 @@ export function Navbar() {
               : "bg-forest/88 border-gold/30 shadow-[0_12px_32px_-12px_rgba(11,61,46,0.55)] backdrop-blur-xl"
           )}
         >
-          <div className="flex h-16 sm:h-[68px] items-center justify-between gap-3 px-3 sm:px-5">
+          <div className="flex h-14 sm:h-[68px] items-center justify-between gap-2 px-2.5 sm:px-5">
             {/* Left: Royal Crest + Unbroken Brand Name */}
             <Link
               href="/"
-              className="flex shrink-0 items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <BrandEmblem className="h-9 w-9 sm:h-10 sm:w-10" />
+              <BrandEmblem className="h-8 w-8 sm:h-10 sm:w-10" />
               <div className="flex flex-col leading-tight">
-                <span className="whitespace-nowrap font-serif text-[15px] font-bold tracking-tight text-ivory sm:text-lg">
+                <span className="whitespace-nowrap font-serif text-[14px] font-bold tracking-tight text-ivory sm:text-lg">
                   {siteConfig.name}
                 </span>
                 <span className="hidden whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.22em] text-gold-light sm:block">
@@ -331,11 +331,11 @@ export function Navbar() {
             </nav>
 
             {/* Right: Search, Currency, Wishlist, Account & Gold Bag */}
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-gold/30 bg-white/8 px-3 text-xs font-medium text-ivory/90 transition-colors hover:border-gold hover:text-gold-light cursor-pointer"
+                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-full border border-gold/30 bg-white/8 px-2.5 sm:px-3 text-xs font-medium text-ivory/90 transition-colors hover:border-gold hover:text-gold-light cursor-pointer"
                 aria-label="Open store search"
               >
                 <Search className="h-3.5 w-3.5 text-gold" />
@@ -361,7 +361,7 @@ export function Navbar() {
 
               <Link
                 href="/wishlist"
-                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-gold/25 bg-white/5 text-ivory/90 transition-colors hover:border-gold hover:text-gold-light"
+                className="hidden sm:flex relative h-9 w-9 items-center justify-center rounded-full border border-gold/25 bg-white/5 text-ivory/90 transition-colors hover:border-gold hover:text-gold-light"
                 aria-label={`Wishlist (${wishlistIds.length} items)`}
               >
                 <Heart className="h-4 w-4" />
@@ -383,7 +383,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={openDrawer}
-                className="relative inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-light px-3 sm:px-3.5 text-xs font-bold text-charcoal shadow-md transition-transform hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
+                className="relative inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-1.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-light px-2.5 sm:px-3.5 text-xs font-bold text-charcoal shadow-md transition-transform hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
                 aria-label={`Shopping bag (${itemCount} items)`}
               >
                 <ShoppingBag className="h-3.5 w-3.5" />
@@ -396,7 +396,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setMobileOpen((v) => !v)}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-gold/35 bg-white/8 text-ivory hover:border-gold lg:hidden cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-gold/35 bg-white/8 text-ivory hover:border-gold lg:hidden cursor-pointer"
                 aria-label={mobileOpen ? "Close menu" : "Open menu"}
                 aria-expanded={mobileOpen}
               >
@@ -465,13 +465,22 @@ export function Navbar() {
                       ))}
                     </div>
 
-                    <Link
-                      href="/account"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1 text-xs font-medium text-ivory"
-                    >
-                      <User className="h-3.5 w-3.5 text-gold" />
-                      Account
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href="/wishlist"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1 text-xs font-medium text-ivory"
+                      >
+                        <Heart className="h-3.5 w-3.5 text-gold" />
+                        Wishlist ({wishlistIds.length})
+                      </Link>
+                      <Link
+                        href="/account"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 px-3 py-1 text-xs font-medium text-ivory"
+                      >
+                        <User className="h-3.5 w-3.5 text-gold" />
+                        Account
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </motion.nav>

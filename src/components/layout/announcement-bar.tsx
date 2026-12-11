@@ -26,10 +26,10 @@ export function AnnouncementBar() {
       role="region"
       aria-label="Announcements"
     >
-      <div className="mx-auto flex h-9 max-w-7xl items-center justify-center px-3 text-[11px] tracking-wide sm:px-4 sm:text-[13px]">
-        <div className="relative flex h-5 w-full max-w-2xl items-center justify-center overflow-hidden text-center">
+      <div className="mx-auto flex min-h-9 max-w-7xl items-center justify-center px-3 py-1.5 text-[11px] leading-tight tracking-wide sm:px-4 sm:text-[13px]">
+        <div className="relative flex w-full max-w-2xl items-center justify-center overflow-hidden text-center">
           {prefersReducedMotion ? (
-            <span className="truncate font-medium">{messages[index]}</span>
+            <span className="font-medium">{messages[index]}</span>
           ) : (
             <AnimatePresence mode="wait">
               <motion.span
@@ -38,7 +38,7 @@ export function AnnouncementBar() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.35, ease: "easeOut" }}
-                className="truncate font-medium"
+                className="font-medium"
               >
                 {messages[index]}
               </motion.span>

@@ -11,6 +11,7 @@ import { Footer } from "@/components/layout/footer";
 import { BackToTopButton } from "@/components/layout/back-to-top";
 import { ArabianScrollRail } from "@/components/layout/arabian-scroll-rail";
 import { WhatsAppFab } from "@/components/layout/whatsapp-fab";
+import { RoyalPreloader } from "@/components/layout/royal-preloader";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -62,8 +63,9 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${playfair.variable} ${amiri.variable}`}
     >
-      <body className="min-h-screen flex flex-col bg-ivory text-charcoal antialiased">
+      <body className="min-h-screen flex flex-col overflow-x-hidden bg-ivory text-charcoal antialiased">
         <MotionProvider>
+          <RoyalPreloader />
           <CartProvider>
             <ScrollProgressBar />
             <AnnouncementBar />

@@ -196,3 +196,17 @@ body {
   outline: 2px solid #C6A15B;
   outline-offset: 2px;
 }
+
+/* Hide scrollbars on mobile horizontal filter strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Prevent tap highlight flicker on mobile */
+* {
+  -webkit-tap-highlight-color: transparent;
+}

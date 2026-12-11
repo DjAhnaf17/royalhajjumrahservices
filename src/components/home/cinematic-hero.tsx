@@ -111,7 +111,7 @@ export function CinematicHero() {
     <section
       id="hero"
       ref={sectionRef}
-      className="relative -mt-20 pt-24 flex min-h-[calc(100vh-36px)] w-full flex-col justify-between overflow-hidden bg-forest text-ivory"
+      className="relative -mt-20 pt-24 sm:pt-28 flex min-h-[calc(100vh-36px)] w-full flex-col justify-between overflow-hidden bg-forest text-ivory"
       aria-label="Makkah and Madinah Continuous Cinematic Video"
     >
       {/* Full-Bleed Continuous Looping HD Video Background */}
@@ -230,13 +230,13 @@ export function CinematicHero() {
       </div>
 
       {/* Slim Bottom City Switcher Dock */}
-      <div className="relative z-20 mx-auto mb-6 w-full max-w-3xl px-4 sm:px-6">
+      <div className="relative z-20 mx-auto mb-5 sm:mb-7 w-full max-w-3xl px-3 sm:px-6">
         <RoyalGlassCard
           dark
-          className="flex flex-wrap items-center justify-between gap-2 rounded-full px-4 py-2 sm:px-5"
+          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl sm:rounded-full p-2.5 sm:px-5 sm:py-2"
         >
           <div
-            className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 flex-1"
+            className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 flex-1"
             role="tablist"
             aria-label="Select sacred city video"
           >
@@ -250,10 +250,10 @@ export function CinematicHero() {
                   aria-selected={selected}
                   onClick={() => setActiveSceneIndex(idx)}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer",
+                    "relative flex items-center justify-center gap-1.5 rounded-xl sm:rounded-full px-3 py-2 sm:py-1.5 text-xs font-medium transition-all cursor-pointer",
                     selected
-                      ? "bg-gold text-charcoal shadow-sm"
-                      : "text-ivory/90 hover:bg-white/10"
+                      ? "bg-gold text-charcoal shadow-sm font-semibold"
+                      : "text-ivory/90 bg-white/5 sm:bg-transparent hover:bg-white/10"
                   )}
                 >
                   <span>{scene.label}</span>

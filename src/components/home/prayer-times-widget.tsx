@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Clock, Compass, Moon, Sun } from "lucide-react";
+import { Clock, Moon, Sun } from "lucide-react";
 import { RoyalGlassCard } from "@/components/animations/royal-effects";
 import { cn } from "@/lib/utils";
 
@@ -88,33 +88,33 @@ export function PrayerTimesWidget() {
         <RoyalGlassCard className="p-5 sm:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           {/* Left: Hijri Date + Live Haramain Clock + City Toggle */}
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-forest text-gold shadow-sm">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-forest text-gold shadow-sm">
                 <Moon className="h-5 w-5" />
               </div>
-              <div>
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold-dark">
-                  <span>{hijriDate || "Umm al-Qura Calendar"}</span>
+              <div className="min-w-0">
+                <div className="truncate text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-dark">
+                  {hijriDate || "Umm al-Qura Calendar"}
                 </div>
                 <div className="mt-0.5 flex items-center gap-2 font-serif text-lg font-bold text-forest">
-                  <Clock className="h-4 w-4 text-emerald-deep" />
+                  <Clock className="h-4 w-4 text-emerald-deep shrink-0" />
                   <span className="font-mono">{makkahTime}</span>
                   <span className="text-xs font-sans font-normal text-muted-foreground">
-                    Saudi Arabia
+                    KSA
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center rounded-full border border-gold/35 bg-ivory p-1">
+            <div className="grid grid-cols-2 sm:inline-flex items-center rounded-full border border-gold/35 bg-ivory p-1">
               {(["makkah", "madinah"] as const).map((key) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setCity(key)}
                   className={cn(
-                    "rounded-full px-3.5 py-1 text-xs font-semibold capitalize transition-all cursor-pointer",
+                    "rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition-all cursor-pointer",
                     city === key
                       ? "bg-emerald-deep text-ivory shadow-xs"
                       : "text-forest hover:text-emerald-deep"
@@ -126,12 +126,12 @@ export function PrayerTimesWidget() {
             </div>
           </div>
 
-          {/* Right: 5 Daily Prayer Reference Pills */}
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+          {/* Right: 5 Daily Prayer Reference Cards (2x2 + 1 centered on mobile, 5-col on sm+) */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-2.5">
             {current.schedule.map((slot) => (
               <div
                 key={slot.name}
-                className="flex items-center gap-2 rounded-xl border border-border/80 bg-white/80 px-3 py-2 text-xs shadow-2xs"
+                className="last:col-span-2 sm:last:col-span-1 flex items-center justify-center sm:justify-start gap-2 rounded-xl border border-border/80 bg-white/85 px-3 py-2.5 text-xs shadow-2xs"
               >
                 <Sun className="h-3.5 w-3.5 text-gold-dark shrink-0" />
                 <div>
@@ -147,10 +147,6 @@ export function PrayerTimesWidget() {
                 </div>
               </div>
             ))}
-            <div className="hidden xl:flex items-center gap-1.5 pl-2 text-[11px] text-muted-foreground">
-              <Compass className="h-3.5 w-3.5 text-emerald-deep" />
-              <span>Daily times</span>
-            </div>
           </div>
         </div>
       </RoyalGlassCard>

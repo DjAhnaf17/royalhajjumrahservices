@@ -115,13 +115,17 @@ export function ShopCatalogClient({
         </div>
       </div>
 
-      {/* Category Filter Pills */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Product categories">
+      {/* Category Filter Pills (Swipeable on mobile) */}
+      <div
+        className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap"
+        role="group"
+        aria-label="Product categories"
+      >
         <button
           type="button"
           onClick={() => setSelectedCategory("all")}
           className={cn(
-            "rounded-full px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
+            "shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
             selectedCategory === "all"
               ? "bg-emerald-deep text-ivory shadow-xs"
               : "border border-border bg-white text-charcoal hover:border-gold"
@@ -135,7 +139,7 @@ export function ShopCatalogClient({
             type="button"
             onClick={() => setSelectedCategory(cat.slug)}
             className={cn(
-              "rounded-full px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
+              "shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
               selectedCategory === cat.slug
                 ? "bg-emerald-deep text-ivory shadow-xs"
                 : "border border-border bg-white text-charcoal hover:border-gold"
@@ -173,7 +177,7 @@ export function ShopCatalogClient({
           </Button>
         </div>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
           {filteredProducts.map((product) => (
             <ProductCard
               key={product.id}

@@ -38,7 +38,7 @@ export function FaqSection({ faqs }: FaqSectionProps) {
           </p>
         </RevealOnScroll>
 
-        <div className="mt-12 rounded-3xl border border-border bg-ivory/50 px-6 py-2 sm:px-8">
+        <div className="mt-10 sm:mt-12 rounded-3xl border border-border bg-ivory/50 px-4 py-2 sm:px-8">
           <Accordion type="single" collapsible className="w-full">
             {faqs.map((faq) => (
               <AccordionItem key={faq.id} value={faq.id}>
