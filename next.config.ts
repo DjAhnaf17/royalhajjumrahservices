@@ -1,10 +1,22 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async headers() {
+    return [
+      {
+        // Pre-generated hero images: let browsers/CDN keep them for 30 days.
+        source: "/images/hero/optimized/:file*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=2592000, stale-while-revalidate=86400",
+          },
+        ],
+      },
+    ];
+  },
   images: {
     formats: ["image/avif", "image/webp"],
-    // 75 is the Next.js default; 85 is used for the full-screen 4K hero images.
-    qualities: [75, 85],
     remotePatterns: [
       {
         protocol: "https",
