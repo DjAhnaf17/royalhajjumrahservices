@@ -9,7 +9,7 @@ const contentSchema = z.object({
   title: z.string().optional(),
   subtitle: z.string().optional(),
   mediaUrl: z.string().optional(),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
 });
 
 export async function POST(req: Request) {

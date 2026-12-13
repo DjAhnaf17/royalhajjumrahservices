@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Phone, User } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { InquiryTracker } from "@/components/booking/inquiry-tracker";
 import { BulkOrderForm } from "@/components/shop/bulk-order-form";
@@ -35,6 +35,17 @@ export default function ContactPage() {
                 Direct Store Channels
               </h2>
               <div className="space-y-4 text-sm">
+                {siteConfig.contactPerson && (
+                  <div className="flex items-start gap-3">
+                    <User className="h-4 w-4 text-emerald-deep mt-1 shrink-0" />
+                    <div>
+                      <div className="font-semibold text-forest">Contact Person</div>
+                      <div className="text-muted-foreground">
+                        {siteConfig.contactPerson}
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div className="flex items-start gap-3">
                   <Phone className="h-4 w-4 text-emerald-deep mt-1 shrink-0" />
                   <div>

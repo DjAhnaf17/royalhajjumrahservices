@@ -11,6 +11,7 @@ export const siteConfig = {
   whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919876543210",
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "concierge@royalhajjumrah.com",
   supportPhone: process.env.NEXT_PUBLIC_SUPPORT_PHONE || "+91 98765 43210",
+  contactPerson: process.env.NEXT_PUBLIC_CONTACT_PERSON || "",
   // Leave empty until the final business street address is provided
   officeAddress: process.env.NEXT_PUBLIC_OFFICE_ADDRESS || "",
   announcementMessages: [

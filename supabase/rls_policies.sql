@@ -15,6 +15,8 @@ ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.booking_inquiries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.newsletter_subscribers ENABLE ROW LEVEL SECURITY; -- no policies: server-only access
+ALTER TABLE public.product_reviews ENABLE ROW LEVEL SECURITY;
 
 -- Public catalog & CMS tables (Read-only for anonymous/authenticated users)
 ALTER TABLE public.product_categories ENABLE ROW LEVEL SECURITY;
@@ -58,6 +60,9 @@ CREATE POLICY "Public read published faqs" ON public.faqs
 
 CREATE POLICY "Public read active site contents" ON public.site_contents
   FOR SELECT USING (is_active = true);
+
+CREATE POLICY "Public read approved reviews" ON public.product_reviews
+  FOR SELECT USING (is_approved = true);
 
 -- Customer self-access policies (linked via supabase_id = auth.uid()::text)
 CREATE POLICY "Users read own record" ON public.users
