@@ -23,4 +23,4 @@ A production-ready Next.js App Router e-commerce and pilgrimage coordination pla
 
 ## Media Assets
 
-See [`public/MEDIA_LICENSES.md`](public/MEDIA_LICENSES.md) for adding compressed Makkah and Madinah MP4/WebM background videos (`public/videos/makkah-haram.mp4` and `public/videos/madinah-nabawi.mp4`) or configuring remote CDN video URLs via the Admin Console.
+The homepage hero uses 4K still images in `public/images/hero/`. See [`public/MEDIA_LICENSES.md`](public/MEDIA_LICENSES.md) for sources, licences and required credits.

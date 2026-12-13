@@ -10,7 +10,7 @@ import {
   useScroll,
   useTransform,
 } from "motion/react";
-import { ArrowDown, ArrowRight, Loader2, ShoppingBag } from "lucide-react";
+import { ArrowDown, ArrowRight, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AmbientGoldenMotes,
@@ -24,63 +24,48 @@ interface Scene {
   label: string;
   arabicLabel: string;
   locationNote: string;
-  videoSrc: string;
-  mimeType: "video/mp4" | "video/webm";
-  posterSrc: string;
+  imageSrc: string;
   alt: string;
+  /** Attribution required by the image licence (see public/MEDIA_LICENSES.md). */
+  credit: string;
 }
 
+/** 4K (3840px) stills; next/image serves smaller AVIF/WebP sizes per device. */
 const HERO_SCENES: Scene[] = [
   {
     id: "makkah",
     label: "Makkah",
     arabicLabel: "مَكَّةُ",
     locationNote: "Masjid al-Haram · Makkah",
-    videoSrc: "/videos/mekkah.mp4",
-    mimeType: "video/mp4",
-    posterSrc: "/images/hero/makkah-poster.jpg",
-    alt: "Masjid al-Haram and the Holy Kaaba in Makkah Mukarramah",
+    imageSrc: "/images/hero/makkah-4k.jpg",
+    alt: "Pilgrims surrounding the Holy Kaaba in Masjid al-Haram, Makkah Mukarramah",
+    credit: "Photo: GusJuned · CC BY-SA 3.0",
   },
   {
     id: "madinah",
     label: "Madinah",
     arabicLabel: "الْمَدِينَةُ",
     locationNote: "Al-Masjid an-Nabawi · Madinah",
-    videoSrc: "/videos/medinah.mp4",
-    mimeType: "video/mp4",
-    posterSrc: "/images/hero/madinah-poster.jpg",
-    alt: "Al-Masjid an-Nabawi and the Green Dome in Madinah Munawwarah",
-  },
-  {
-    id: "kaaba-night",
-    label: "Kaaba Night",
-    arabicLabel: "لَيْلُ الْحَرَم",
-    locationNote: "The Holy Kaaba at Night",
-    videoSrc: "/videos/kaaba-night.webm",
-    mimeType: "video/webm",
-    posterSrc: "/images/hero/makkah-poster.jpg",
-    alt: "Illuminated Holy Kaaba at night inside Masjid al-Haram",
+    imageSrc: "/images/hero/madinah-4k.jpg",
+    alt: "The Green Dome and minarets of Al-Masjid an-Nabawi in Madinah Munawwarah",
+    credit: "Photo: TheHadiRahim · CC0",
   },
   {
     id: "tawaf",
     label: "Tawaf",
     arabicLabel: "الطَّوَاف",
     locationNote: "Mataf Courtyard · Masjid al-Haram",
-    videoSrc: "/videos/tawaf-makkah.webm",
-    mimeType: "video/webm",
-    posterSrc: "/images/hero/makkah-poster.jpg",
-    alt: "Pilgrims performing Tawaf around the Holy Kaaba",
+    imageSrc: "/images/hero/tawaf-4k.jpg",
+    alt: "Pilgrims in Ihram performing Tawaf around the Holy Kaaba",
+    credit: "Photo: Saudi Press Agency · CC BY-SA 4.0",
   },
 ];
 
 export function CinematicHero() {
   const prefersReducedMotion = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const [activeSceneIndex, setActiveSceneIndex] = useState(0);
-  const [isBuffering, setIsBuffering] = useState(false);
-  const [videoAvailable, setVideoAvailable] = useState<Record<string, boolean>>({});
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -90,31 +75,22 @@ export function CinematicHero() {
   const contentY = useTransform(scrollYProgress, [0, 1], [0, 28]);
 
   const activeScene = HERO_SCENES[activeSceneIndex];
-  const canRenderVideo = videoAvailable[activeScene.id] !== false;
 
   useEffect(() => {
     const timer = setInterval(() => {
       setActiveSceneIndex((prev) => (prev + 1) % HERO_SCENES.length);
-    }, 18000);
+    }, 9000);
     return () => clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !canRenderVideo) return;
-    video.muted = true;
-    video.loop = true;
-    video.play().catch(() => {});
-  }, [activeSceneIndex, canRenderVideo]);
 
   return (
     <section
       id="hero"
       ref={sectionRef}
       className="relative -mt-20 pt-24 sm:pt-28 flex min-h-[calc(100vh-36px)] w-full flex-col justify-between overflow-hidden bg-forest text-ivory"
-      aria-label="Makkah and Madinah Continuous Cinematic Video"
+      aria-label="Makkah and Madinah hero images"
     >
-      {/* Full-Bleed Continuous Looping HD Video Background */}
+      {/* Full-Bleed 4K Image Background (cross-fades between scenes) */}
       <AnimatePresence mode="wait">
         <motion.div
           key={activeScene.id}
@@ -126,38 +102,14 @@ export function CinematicHero() {
           className="absolute inset-0 z-0 will-change-transform"
         >
           <Image
-            src={activeScene.posterSrc}
+            src={activeScene.imageSrc}
             alt={activeScene.alt}
             fill
-            priority
+            priority={activeSceneIndex === 0}
+            quality={85}
             sizes="100vw"
             className="object-cover object-center"
           />
-
-          {canRenderVideo && (
-            <video
-              ref={videoRef}
-              key={activeScene.videoSrc}
-              className="absolute inset-0 h-full w-full object-cover object-center"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="auto"
-              poster={activeScene.posterSrc}
-              onWaiting={() => setIsBuffering(true)}
-              onCanPlay={() => setIsBuffering(false)}
-              onError={() => {
-                setIsBuffering(false);
-                setVideoAvailable((prev) => ({
-                  ...prev,
-                  [activeScene.id]: false,
-                }));
-              }}
-            >
-              <source src={activeScene.videoSrc} type={activeScene.mimeType} />
-            </video>
-          )}
         </motion.div>
       </AnimatePresence>
 
@@ -238,7 +190,7 @@ export function CinematicHero() {
           <div
             className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 flex-1"
             role="tablist"
-            aria-label="Select sacred city video"
+            aria-label="Select hero scene"
           >
             {HERO_SCENES.map((scene, idx) => {
               const selected = idx === activeSceneIndex;
@@ -263,9 +215,6 @@ export function CinematicHero() {
                 </button>
               );
             })}
-            {isBuffering && (
-              <Loader2 className="h-4 w-4 animate-spin text-gold-light ml-1" />
-            )}
           </div>
 
           <a
@@ -277,6 +226,10 @@ export function CinematicHero() {
           </a>
         </RoyalGlassCard>
       </div>
+
+      <p className="pointer-events-none absolute bottom-1 right-3 z-20 text-[10px] text-ivory/55">
+        {activeScene.credit}
+      </p>
     </section>
   );
 }
