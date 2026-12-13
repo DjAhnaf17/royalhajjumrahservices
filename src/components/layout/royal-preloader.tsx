@@ -20,8 +20,8 @@ export function RoyalPreloader() {
   const shouldReduceMotion = useReducedMotion();
 
   React.useEffect(() => {
-    const exitDelay = shouldReduceMotion ? 450 : 1750;
-    const hideDelay = shouldReduceMotion ? 750 : 2600;
+    const exitDelay = shouldReduceMotion ? 450 : 1950;
+    const hideDelay = shouldReduceMotion ? 750 : 2800;
 
     const exitTimer = window.setTimeout(() => {
       setExiting(true);
@@ -113,101 +113,304 @@ export function RoyalPreloader() {
               />
             ))}
 
-          {/* Centerpiece Geometric Khatam Emblem & Calligraphy */}
+          {/* Centerpiece Haramain (Mecca & Madinah) Emblem & Calligraphy */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.92 }}
             animate={{
               opacity: exiting ? 0 : 1,
-              scale: exiting ? 0.94 : 1,
+              scale: exiting ? 0.95 : 1,
               y: exiting ? -12 : 0,
             }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             className="relative z-10 flex flex-col items-center px-6 text-center"
           >
-            {/* Animated Dual-Layer Islamic Khatam Crest */}
-            <div className="relative flex h-32 w-32 items-center justify-center sm:h-40 sm:w-40">
-              {/* Outer Orbiting Ring */}
-              <motion.div
-                animate={shouldReduceMotion ? undefined : { rotate: 360 }}
-                transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-0 rounded-full border border-dashed border-gold/45"
-              />
-
-              {/* Counter-Rotating Inner Octagonal Frame */}
-              <motion.div
-                animate={shouldReduceMotion ? undefined : { rotate: -360 }}
-                transition={{ duration: 22, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-3 rounded-full border border-gold/25"
-              />
-
-              {/* Breathing Halo */}
+            {/* Al-Haramain: Makkah (Holy Kaaba) & Madinah (Green Dome) Crest */}
+            <div className="relative flex h-36 w-[272px] items-center justify-center sm:h-44 sm:w-[340px]">
+              {/* Breathing Sanctuary Halo */}
               <motion.div
                 animate={
                   shouldReduceMotion
                     ? undefined
-                    : { scale: [0.95, 1.08, 0.95], opacity: [0.35, 0.7, 0.35] }
+                    : { scale: [0.95, 1.06, 0.95], opacity: [0.3, 0.6, 0.3] }
                 }
-                transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute inset-4 rounded-full bg-gold/10 blur-md"
+                transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+                className="pointer-events-none absolute inset-x-6 inset-y-3 rounded-full bg-gold/12 blur-xl"
               />
 
-              {/* Hand-Drawn 8-Pointed Khatam Star SVG */}
               <svg
-                viewBox="0 0 120 120"
-                className="relative h-24 w-24 text-gold sm:h-28 sm:w-28"
+                viewBox="0 0 320 154"
+                className="relative h-full w-full drop-shadow-[0_10px_28px_rgba(0,0,0,0.45)]"
                 fill="none"
                 aria-hidden="true"
               >
-                <motion.rect
-                  x="25"
-                  y="25"
-                  width="70"
-                  height="70"
-                  rx="4"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  initial={{ pathLength: 0, opacity: 0.4 }}
+                <defs>
+                  <linearGradient id="preloader-gold-band" x1="50" y1="74" x2="122" y2="96" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#B88E44" />
+                    <stop offset="50%" stopColor="#F0D79A" />
+                    <stop offset="100%" stopColor="#C6A15B" />
+                  </linearGradient>
+                  <linearGradient id="preloader-green-dome" x1="196" y1="44" x2="248" y2="86" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#10B981" />
+                    <stop offset="55%" stopColor="#059669" />
+                    <stop offset="100%" stopColor="#065F46" />
+                  </linearGradient>
+                  <linearGradient id="preloader-arch-glow" x1="160" y1="8" x2="160" y2="128" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#DEC185" stopOpacity="0.65" />
+                    <stop offset="100%" stopColor="#C6A15B" stopOpacity="0.18" />
+                  </linearGradient>
+                  <linearGradient id="preloader-horizon" x1="18" y1="126" x2="302" y2="126" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#C6A15B" stopOpacity="0" />
+                    <stop offset="20%" stopColor="#DEC185" stopOpacity="0.85" />
+                    <stop offset="50%" stopColor="#FAF8F1" stopOpacity="0.9" />
+                    <stop offset="80%" stopColor="#DEC185" stopOpacity="0.85" />
+                    <stop offset="100%" stopColor="#C6A15B" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+
+                {/* Subtle Mihrab Frame Arch & Center Crescent */}
+                <motion.path
+                  d="M 20 126 V 68 C 20 22, 84 8, 160 8 C 236 8, 300 22, 300 68 V 126"
+                  stroke="url(#preloader-arch-glow)"
+                  strokeWidth="1.15"
+                  initial={shouldReduceMotion ? false : { pathLength: 0, opacity: 0.3 }}
                   animate={{ pathLength: 1, opacity: 1 }}
                   transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
                 />
-                <motion.rect
-                  x="25"
-                  y="25"
-                  width="70"
-                  height="70"
-                  rx="4"
-                  transform="rotate(45 60 60)"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  initial={{ pathLength: 0, opacity: 0.4 }}
+                <motion.path
+                  d="M 162.4 16.5 a 6.5 6.5 0 1 0 4.8 10.8 a 5.4 5.4 0 1 1 -4.8 -10.8 Z"
+                  fill="#DEC185"
+                  initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 0.95, scale: 1 }}
+                  transition={{ duration: 0.7, delay: 0.25 }}
+                />
+
+                {/* ================= LEFT: MAKKAH — HOLY KAABA & HARAM ARCHES ================= */}
+                <motion.g
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.75, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {/* Subtle Masjid al-Haram Twin Minarets & Colonnade Backdrop */}
+                  <path
+                    d="M36 124V72l3-9 3 9v52M130 124V72l3-9 3 9v52"
+                    stroke="#C6A15B"
+                    strokeWidth="1"
+                    strokeOpacity="0.5"
+                  />
+                  <path
+                    d="M39 58v5M133 58v5M37 74h4M131 74h4M37 88h4M131 88h4"
+                    stroke="#DEC185"
+                    strokeWidth="0.9"
+                    strokeOpacity="0.6"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M42 124V111c0-5 5-5 5 0v13M125 124V111c0-5 5-5 5 0v13"
+                    stroke="#C6A15B"
+                    strokeWidth="0.9"
+                    strokeOpacity="0.45"
+                  />
+
+                  {/* Mataf Courtyard Glow */}
+                  <ellipse cx="86" cy="122" rx="34" ry="6.5" fill="#FAF8F1" fillOpacity="0.11" />
+
+                  {/* Holy Kaaba 3D Structure */}
+                  <path d="M86 54L117 67.5L86 81L55 67.5Z" fill="#232323" />
+                  <path d="M55 67.5L86 81V120L55 106.5Z" fill="#0E0E0E" />
+                  <path d="M86 81L117 67.5V106.5L86 120Z" fill="#1A1A1A" />
+
+                  {/* Subtle Kaaba Structural Edges */}
+                  <path
+                    d="M55.5 67.8L86 81L116.5 67.8M86 81V119.5"
+                    stroke="#333333"
+                    strokeWidth="1"
+                  />
+                  <path
+                    d="M86 54L117 67.5V106.5L86 120L55 106.5V67.5Z"
+                    stroke="#C6A15B"
+                    strokeWidth="1.2"
+                    strokeOpacity="0.85"
+                    strokeLinejoin="round"
+                  />
+
+                  {/* Golden Kiswah Belt (Hizam) */}
+                  <path d="M55 76.5L86 90V98L55 84.5Z" fill="url(#preloader-gold-band)" />
+                  <path d="M86 90L117 76.5V84.5L86 98Z" fill="url(#preloader-gold-band)" />
+                  <path
+                    d="M62 83.4L68 86M73 88.2L79 90.8M93 90.8L99 88.2M104 86L110 83.4"
+                    stroke="#6B4D18"
+                    strokeWidth="1.1"
+                    strokeLinecap="round"
+                    strokeOpacity="0.7"
+                  />
+
+                  {/* Golden Bab al-Kaaba (Door) */}
+                  <path d="M97 98.5L107 94.2V107L97 111.4Z" fill="#DEC185" />
+                  <path
+                    d="M99.3 100.3L104.7 97.9V105.6L99.3 108Z"
+                    stroke="#6B4D18"
+                    strokeWidth="0.85"
+                    strokeOpacity="0.65"
+                  />
+                </motion.g>
+
+                {/* Center Vertical Divider Flourish */}
+                <motion.path
+                  d="M160 44V116"
+                  stroke="#C6A15B"
+                  strokeWidth="0.9"
+                  strokeDasharray="3 4"
+                  strokeOpacity="0.45"
+                  initial={shouldReduceMotion ? false : { pathLength: 0, opacity: 0 }}
                   animate={{ pathLength: 1, opacity: 1 }}
-                  transition={{ duration: 1.05, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.8, delay: 0.35 }}
                 />
-                <motion.circle
-                  cx="60"
-                  cy="60"
-                  r="19"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  initial={{ pathLength: 0, opacity: 0.3 }}
-                  animate={{ pathLength: 1, opacity: 0.9 }}
-                  transition={{ duration: 0.9, delay: 0.25, ease: "easeOut" }}
-                />
-                {/* Inner Kaaba / Sanctuary Cube Silhouette */}
+
+                {/* ================= RIGHT: MADINAH — AL-MASJID AN-NABAWI & GREEN DOME ================= */}
+                <motion.g
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.75, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {/* Tall Madinah Minaret on Right */}
+                  <path
+                    d="M271 125V58l4-13 4 13v67"
+                    fill="#0A3326"
+                    stroke="#C6A15B"
+                    strokeWidth="1.1"
+                    strokeOpacity="0.85"
+                  />
+                  {/* Minaret Spire & Crescent */}
+                  <path d="M275 38V45" stroke="#DEC185" strokeWidth="1.2" strokeLinecap="round" />
+                  <path
+                    d="M275.7 33.8a2.5 2.5 0 1 0 1.9 4.2 2 2 0 1 1-1.9-4.2Z"
+                    fill="#DEC185"
+                  />
+                  {/* Minaret Balconies */}
+                  <path
+                    d="M269.5 62H280.5M269 80H281M269 98H281"
+                    stroke="#DEC185"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                  />
+
+                  {/* Secondary Left Mosque Dome */}
+                  <path
+                    d="M180 88c0-9.5 6.5-15 13.5-15S207 78.5 207 88Z"
+                    fill="#08402F"
+                    stroke="#C6A15B"
+                    strokeWidth="1"
+                    strokeOpacity="0.65"
+                  />
+
+                  {/* Iconic Green Dome of Madinah (Al-Qubbah al-Khadra), centered at x=222 */}
+                  {/* Finial & Crescent above Green Dome */}
+                  <path d="M222 35V44.5" stroke="#DEC185" strokeWidth="1.4" strokeLinecap="round" />
+                  <path
+                    d="M223.2 28.5a3.6 3.6 0 1 0 2.7 6 2.9 2.9 0 1 1-2.7-6Z"
+                    fill="#DEC185"
+                  />
+
+                  {/* Green Dome Drum & Cupola */}
+                  <path
+                    d="M195 83.5C195 57.5 207.5 45 222 44C236.5 45 249 57.5 249 83.5Z"
+                    fill="url(#preloader-green-dome)"
+                    stroke="#DEC185"
+                    strokeWidth="1.35"
+                  />
+                  {/* Subtle Vertical Rib Highlight on Green Dome */}
+                  <path
+                    d="M222 44.5C216.5 56 214.5 69 214.5 83"
+                    stroke="#A7F3D0"
+                    strokeWidth="0.95"
+                    strokeOpacity="0.4"
+                  />
+                  <rect
+                    x="193"
+                    y="83"
+                    width="58"
+                    height="5"
+                    rx="1"
+                    fill="#083C2C"
+                    stroke="#DEC185"
+                    strokeWidth="1.1"
+                  />
+
+                  {/* Sacred Facade & Rawdah Arches (centered at x=222) */}
+                  <rect
+                    x="177"
+                    y="88"
+                    width="90"
+                    height="37"
+                    fill="#062C20"
+                    stroke="#C6A15B"
+                    strokeWidth="1.15"
+                    strokeOpacity="0.85"
+                  />
+                  {/* Decorative Parapet Cornice */}
+                  <path
+                    d="M177 93H267"
+                    stroke="#DEC185"
+                    strokeWidth="0.95"
+                    strokeOpacity="0.65"
+                  />
+                  {/* Five Arched Bays / Rawdah Grilles */}
+                  {[185, 200, 215, 230, 245].map((x) => (
+                    <path
+                      key={x}
+                      d={`M${x} 125V106c0-5 3.5-8.5 7-8.5s7 3.5 7 8.5v19`}
+                      fill="#041F16"
+                      stroke="#DEC185"
+                      strokeWidth="1.05"
+                      strokeOpacity="0.82"
+                    />
+                  ))}
+                  {/* Central Sacred Chamber Arch Glow */}
+                  <path
+                    d="M217 125V106.5c0-4 2.3-6.8 5-6.8s5 2.8 5 6.8V125Z"
+                    fill="#DEC185"
+                    fillOpacity="0.24"
+                  />
+                </motion.g>
+
+                {/* Unified Sanctuary Horizon Line */}
                 <motion.rect
-                  x="51"
-                  y="51"
-                  width="18"
-                  height="18"
-                  rx="2.5"
-                  fill="currentColor"
-                  fillOpacity="0.22"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                  initial={{ scale: 0.4, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ duration: 0.65, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                  x="18"
+                  y="125.3"
+                  width="284"
+                  height="1.4"
+                  rx="0.7"
+                  fill="url(#preloader-horizon)"
+                  initial={shouldReduceMotion ? false : { scaleX: 0, opacity: 0 }}
+                  animate={{ scaleX: 1, opacity: 1 }}
+                  transition={{ duration: 0.85, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 />
+
+                {/* City Labels */}
+                <text
+                  x="86"
+                  y="142"
+                  textAnchor="middle"
+                  fill="#DEC185"
+                  fillOpacity="0.88"
+                  fontSize="8.5"
+                  fontWeight="600"
+                  letterSpacing="2.4"
+                >
+                  MAKKAH
+                </text>
+                <text
+                  x="222"
+                  y="142"
+                  textAnchor="middle"
+                  fill="#DEC185"
+                  fillOpacity="0.88"
+                  fontSize="8.5"
+                  fontWeight="600"
+                  letterSpacing="2.4"
+                >
+                  MADINAH
+                </text>
               </svg>
             </div>
 
@@ -218,7 +421,7 @@ export function RoyalPreloader() {
               initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="font-arabic mt-6 text-2xl font-normal tracking-wide text-gold sm:text-3xl"
+              className="font-arabic mt-4 text-2xl font-normal tracking-wide text-gold sm:text-3xl"
             >
               لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ
             </motion.p>

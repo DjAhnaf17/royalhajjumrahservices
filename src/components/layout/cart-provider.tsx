@@ -61,18 +61,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const savedCart = localStorage.getItem(CART_STORAGE_KEY);
       const savedWishlist = localStorage.getItem(WISHLIST_STORAGE_KEY);
-      const savedCurrency = localStorage.getItem(CURRENCY_STORAGE_KEY);
       const savedRecent = localStorage.getItem(RECENT_STORAGE_KEY);
       if (savedCart) setItems(JSON.parse(savedCart));
       if (savedWishlist) setWishlistIds(JSON.parse(savedWishlist));
-      if (
-        savedCurrency === "INR" ||
-        savedCurrency === "USD" ||
-        savedCurrency === "SAR"
-      ) {
-        setCurrencyState(savedCurrency);
-      }
       if (savedRecent) setRecentlyViewedIds(JSON.parse(savedRecent));
+      localStorage.removeItem(CURRENCY_STORAGE_KEY);
     } catch {
       // Ignore storage parse failures
     } finally {

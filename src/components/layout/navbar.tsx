@@ -85,7 +85,7 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
-  const { itemCount, wishlistIds, openDrawer, currency, setCurrency, addItem } =
+  const { itemCount, wishlistIds, openDrawer, currency, addItem } =
     useCart();
 
   const [scrolled, setScrolled] = useState(false);
@@ -342,23 +342,6 @@ export function Navbar() {
                 <span className="hidden xl:inline">Search</span>
               </button>
 
-              <label htmlFor="nav-currency" className="sr-only">
-                Display currency
-              </label>
-              <select
-                id="nav-currency"
-                value={currency}
-                onChange={(e) =>
-                  setCurrency(e.target.value as "INR" | "USD" | "SAR")
-                }
-                className="hidden md:inline-flex h-9 rounded-full border border-gold/30 bg-white/8 px-2.5 text-xs font-semibold text-gold-light focus:outline-none focus:ring-2 focus:ring-gold cursor-pointer"
-                aria-label="Select display currency"
-              >
-                <option value="INR" className="bg-forest text-ivory">₹ INR</option>
-                <option value="USD" className="bg-forest text-ivory">$ USD</option>
-                <option value="SAR" className="bg-forest text-ivory">﷼ SAR</option>
-              </select>
-
               <Link
                 href="/wishlist"
                 className="hidden sm:flex relative h-9 w-9 items-center justify-center rounded-full border border-gold/25 bg-white/5 text-ivory/90 transition-colors hover:border-gold hover:text-gold-light"
@@ -445,26 +428,7 @@ export function Navbar() {
                     </div>
                   ))}
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-gold/25 pt-3.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs text-ivory/70">Currency:</span>
-                      {(["INR", "USD", "SAR"] as const).map((code) => (
-                        <button
-                          key={code}
-                          type="button"
-                          onClick={() => setCurrency(code)}
-                          className={cn(
-                            "rounded-full px-2.5 py-1 text-xs font-semibold cursor-pointer",
-                            currency === code
-                              ? "bg-gold text-charcoal"
-                              : "border border-gold/35 text-ivory/85"
-                          )}
-                        >
-                          {code}
-                        </button>
-                      ))}
-                    </div>
-
+                  <div className="mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-gold/25 pt-3.5">
                     <div className="flex items-center gap-2">
                       <Link
                         href="/wishlist"
