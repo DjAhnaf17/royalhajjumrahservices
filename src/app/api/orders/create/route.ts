@@ -7,6 +7,7 @@ import { evaluatePromoCode, generateReferenceCode } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
 import { SAMPLE_PRODUCTS } from "@/lib/sample-data";
 import { deductStock, InsufficientStockError } from "@/lib/inventory";
+import { razorpayConfigured } from "@/lib/razorpay";
 
 const createOrderSchema = z.object({
   customerName: z.string().min(2).max(120),
@@ -54,6 +55,17 @@ export async function POST(req: Request) {
     }
 
     const input = parsed.data;
+
+    // Without keys an "online payment" order would be created but never paid.
+    if (input.paymentMethod === "RAZORPAY" && !razorpayConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            "Online payment is not available right now. Please choose Cash on Delivery.",
+        },
+        { status: 503 }
+      );
+    }
     const orderNumber = generateReferenceCode("RHU");
 
     // Server-side price calculation (never trust client totals)
@@ -171,11 +183,8 @@ export async function POST(req: Request) {
     let razorpayOrderId: string | null = null;
     const rzpKeyId = process.env.RAZORPAY_KEY_ID;
     const rzpKeySecret = process.env.RAZORPAY_KEY_SECRET;
-    const hasRazorpayKeys = Boolean(
-      rzpKeyId && rzpKeySecret && !rzpKeyId.includes("xxxx")
-    );
 
-    if (input.paymentMethod === "RAZORPAY" && hasRazorpayKeys) {
+    if (input.paymentMethod === "RAZORPAY") {
       const razorpay = new Razorpay({
         key_id: rzpKeyId!,
         key_secret: rzpKeySecret!,
@@ -243,7 +252,8 @@ export async function POST(req: Request) {
       amountPaise: Math.round(totalAmount * 100),
       currency: "INR",
       razorpayOrderId,
-      razorpayKeyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null,
+      // The key id is public; read it at runtime so key changes need no rebuild.
+      razorpayKeyId: razorpayOrderId ? rzpKeyId : null,
     });
   } catch (error) {
     if (error instanceof InsufficientStockError) {

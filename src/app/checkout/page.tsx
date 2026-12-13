@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CreditCard, Lock, ShieldCheck, Truck } from "lucide-react";
@@ -64,6 +64,19 @@ export default function CheckoutPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  // An order created for online payment whose payment window was closed.
+  // Pressing Pay again with the same details reopens it instead of creating
+  // a second order (which would also hold the stock twice).
+  const pendingOnlineOrder = useRef<{
+    requestBody: string;
+    data: {
+      orderNumber: string;
+      razorpayOrderId: string;
+      razorpayKeyId: string;
+      amountPaise: number;
+      currency: string;
+    };
+  } | null>(null);
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,47 +86,56 @@ export default function CheckoutPage() {
     setErrorMessage("");
 
     try {
-      const res = await fetch("/api/orders/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName: form.fullName,
-          customerEmail: form.email,
-          customerPhone: form.phone,
-          shippingAddress: {
-            addressLine1: form.addressLine1,
-            addressLine2: form.addressLine2,
-            city: form.city,
-            state: form.state,
-            postalCode: form.postalCode,
-            country: "India",
-          },
-          notes: [
-            form.notes,
-            form.giftWrap
-              ? `[Royal Gift Box Requested]${
-                  form.giftMessage ? ` Dua/Card: ${form.giftMessage}` : ""
-                }`
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" | "),
-          paymentMethod: form.paymentMethod,
-          promoCode: promoCode || undefined,
-          items: items.map((item) => ({
-            productId: item.productId,
-            variantId: item.variantId,
-            slug: item.slug,
-            quantity: item.quantity,
-          })),
-        }),
+      const requestBody = JSON.stringify({
+        customerName: form.fullName,
+        customerEmail: form.email,
+        customerPhone: form.phone,
+        shippingAddress: {
+          addressLine1: form.addressLine1,
+          addressLine2: form.addressLine2,
+          city: form.city,
+          state: form.state,
+          postalCode: form.postalCode,
+          country: "India",
+        },
+        notes: [
+          form.notes,
+          form.giftWrap
+            ? `[Royal Gift Box Requested]${
+                form.giftMessage ? ` Dua/Card: ${form.giftMessage}` : ""
+              }`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" | "),
+        paymentMethod: form.paymentMethod,
+        promoCode: promoCode || undefined,
+        items: items.map((item) => ({
+          productId: item.productId,
+          variantId: item.variantId,
+          slug: item.slug,
+          quantity: item.quantity,
+        })),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMessage(data.error || "Unable to initialize order.");
-        setSubmitting(false);
-        return;
+      let data;
+      if (pendingOnlineOrder.current?.requestBody === requestBody) {
+        data = pendingOnlineOrder.current.data;
+      } else {
+        const res = await fetch("/api/orders/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: requestBody,
+        });
+        data = await res.json();
+        if (!res.ok) {
+          setErrorMessage(data.error || "Unable to initialize order.");
+          setSubmitting(false);
+          return;
+        }
+        pendingOnlineOrder.current = data.razorpayOrderId
+          ? { requestBody, data }
+          : null;
       }
 
       if (form.paymentMethod === "COD" || !data.razorpayOrderId) {
@@ -144,6 +166,12 @@ export default function CheckoutPage() {
           contact: form.phone,
         },
         theme: { color: "#064E3B" },
+        modal: {
+          ondismiss: () =>
+            setErrorMessage(
+              `Payment was not completed. Your order ${data.orderNumber} is saved: press the pay button again to retry.`
+            ),
+        },
         handler: async (response: {
           razorpay_order_id: string;
           razorpay_payment_id: string;
@@ -159,11 +187,13 @@ export default function CheckoutPage() {
           });
           const verifyData = await verifyRes.json();
           if (verifyRes.ok && verifyData.verified) {
+            pendingOnlineOrder.current = null;
             clearCart();
             router.push(`/orders/${data.orderNumber}`);
           } else {
             setErrorMessage(
-              verifyData.error || "Payment verification failed. Please contact support."
+              verifyData.error ||
+                "Payment verification failed. Please contact support."
             );
             setSubmitting(false);
           }
@@ -208,10 +238,7 @@ export default function CheckoutPage() {
           </h1>
         </header>
 
-        <form
-          onSubmit={handleCheckout}
-          className="grid gap-10 lg:grid-cols-12"
-        >
+        <form onSubmit={handleCheckout} className="grid gap-10 lg:grid-cols-12">
           {/* Customer & Shipping Details */}
           <div className="lg:col-span-7 space-y-6 rounded-3xl border border-border bg-white p-6 sm:p-8 shadow-sm">
             <h2 className="font-serif text-2xl font-semibold text-forest">
@@ -326,7 +353,9 @@ export default function CheckoutPage() {
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="notes">Delivery Notes / Departure Date (Optional)</Label>
+                <Label htmlFor="notes">
+                  Delivery Notes / Departure Date (Optional)
+                </Label>
                 <Textarea
                   id="notes"
                   value={form.notes}
@@ -478,13 +507,15 @@ export default function CheckoutPage() {
                 {submitting
                   ? "Confirming Order..."
                   : form.paymentMethod === "RAZORPAY"
-                  ? `Pay ${formatCurrency(total, currency)} Securely`
-                  : `Place Order (${formatCurrency(total, currency)})`}
+                    ? `Pay ${formatCurrency(total, currency)} Securely`
+                    : `Place Order (${formatCurrency(total, currency)})`}
               </Button>
 
               <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
                 <ShieldCheck className="h-4 w-4 text-emerald-deep" />
-                <span>Server-verified pricing &amp; encrypted payment flow</span>
+                <span>
+                  Server-verified pricing &amp; encrypted payment flow
+                </span>
               </div>
             </div>
           </aside>

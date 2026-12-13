@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import crypto from "crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { isValidSignature, markRazorpayPaymentCaptured } from "@/lib/razorpay";
 
 const verifySchema = z.object({
   orderNumber: z.string().min(4),
@@ -12,8 +12,7 @@ const verifySchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const json = await req.json();
-    const parsed = verifySchema.safeParse(json);
+    const parsed = verifySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
       return NextResponse.json(
         { verified: false, error: "Invalid payment signature payload." },
@@ -36,41 +35,37 @@ export async function POST(req: Request) {
       razorpay_signature,
     } = parsed.data;
 
-    const payload = `${razorpay_order_id}|${razorpay_payment_id}`;
-    const expectedSignature = crypto
-      .createHmac("sha256", secret)
-      .update(payload)
-      .digest("hex");
-
-    const isAuthentic = crypto.timingSafeEqual(
-      Buffer.from(expectedSignature, "utf8"),
-      Buffer.from(razorpay_signature, "utf8")
-    );
-
-    if (!isAuthentic) {
+    if (
+      !isValidSignature(
+        `${razorpay_order_id}|${razorpay_payment_id}`,
+        razorpay_signature,
+        secret
+      )
+    ) {
       return NextResponse.json(
         { verified: false, error: "Invalid Razorpay payment signature." },
         { status: 400 }
       );
     }
 
-    await prisma.$transaction([
-      prisma.payment.updateMany({
-        where: { providerOrderId: razorpay_order_id },
-        data: {
-          providerPaymentId: razorpay_payment_id,
-          providerSignature: razorpay_signature,
-          status: "CAPTURED",
-        },
-      }),
-      prisma.order.update({
-        where: { orderNumber },
-        data: {
-          status: "CONFIRMED",
-          paymentStatus: "CAPTURED",
-        },
-      }),
-    ]);
+    // The signature proves this Razorpay order was paid. Make sure it is the
+    // payment for *this* order, so one payment can't confirm another order.
+    const payment = await prisma.payment.findUnique({
+      where: { providerOrderId: razorpay_order_id },
+      select: { order: { select: { orderNumber: true } } },
+    });
+    if (!payment || payment.order.orderNumber !== orderNumber) {
+      return NextResponse.json(
+        { verified: false, error: "This payment does not match the order." },
+        { status: 400 }
+      );
+    }
+
+    await markRazorpayPaymentCaptured({
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      signature: razorpay_signature,
+    });
 
     return NextResponse.json({ verified: true, orderNumber });
   } catch (error) {
