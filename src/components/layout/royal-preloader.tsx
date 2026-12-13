@@ -442,15 +442,23 @@ export function RoyalPreloader() {
               <span className="h-px w-12 bg-gradient-to-l from-transparent to-gold/75 sm:w-16" />
             </motion.div>
 
-            {/* Brand Serif Title */}
-            <motion.h1
-              initial={{ opacity: 0, y: 10, letterSpacing: "0.26em" }}
-              animate={{ opacity: 1, y: 0, letterSpacing: "0.14em" }}
-              transition={{ duration: 0.85, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="font-serif text-lg font-bold uppercase text-white sm:text-2xl"
+            {/* Ornate Gold Brand Logo Reveal */}
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.8, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-1"
             >
-              Royal Hajj &amp; Umrah
-            </motion.h1>
+              <h1 className="sr-only">Royal Hajj &amp; Umrah Collections</h1>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/brand/royal-hajj-umrah-collections-transparent.png"
+                alt="Royal Hajj & Umrah Collections"
+                width={1300}
+                height={522}
+                className="mx-auto h-16 w-auto object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.55)] sm:h-24"
+              />
+            </motion.div>
 
             <motion.p
               initial={{ opacity: 0, y: 8 }}

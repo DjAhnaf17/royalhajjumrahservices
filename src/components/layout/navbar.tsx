@@ -26,20 +26,17 @@ import { Button } from "@/components/ui/button";
 export function BrandEmblem({ className }: { className?: string }) {
   if (siteConfig.logoUrl) {
     return (
-      <div
+      <Image
+        src={siteConfig.logoUrl}
+        alt={siteConfig.name}
+        width={1300}
+        height={522}
+        priority
         className={cn(
-          "relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-gold/60 bg-forest shadow-md",
+          "h-9 sm:h-11 w-auto shrink-0 object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]",
           className
         )}
-      >
-        <Image
-          src={siteConfig.logoUrl}
-          alt={siteConfig.name}
-          fill
-          sizes="40px"
-          className="object-contain p-1"
-        />
-      </div>
+      />
     );
   }
 
@@ -175,20 +172,27 @@ export function Navbar() {
           )}
         >
           <div className="flex h-14 sm:h-[68px] items-center justify-between gap-2 px-2.5 sm:px-5">
-            {/* Left: Royal Crest + Unbroken Brand Name */}
+            {/* Left: Ornate Gold Brand Logo */}
             <Link
               href="/"
-              className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5 rounded-full py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              aria-label={siteConfig.name}
             >
-              <BrandEmblem className="h-8 w-8 sm:h-10 sm:w-10" />
-              <div className="flex flex-col leading-tight">
-                <span className="whitespace-nowrap font-serif text-[14px] font-bold tracking-tight text-ivory sm:text-lg">
-                  {siteConfig.name}
-                </span>
-                <span className="hidden whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.22em] text-gold-light sm:block">
-                  Pilgrimage Store
-                </span>
-              </div>
+              {siteConfig.logoUrl ? (
+                <BrandEmblem className="h-9 sm:h-11" />
+              ) : (
+                <>
+                  <BrandEmblem className="h-8 w-8 sm:h-10 sm:w-10" />
+                  <div className="flex flex-col leading-tight">
+                    <span className="whitespace-nowrap font-serif text-[14px] font-bold tracking-tight text-ivory sm:text-lg">
+                      {siteConfig.name}
+                    </span>
+                    <span className="hidden whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.22em] text-gold-light sm:block">
+                      Pilgrimage Store
+                    </span>
+                  </div>
+                </>
+              )}
             </Link>
 
             {/* Center: Segmented Pill Nav with Sliding Gold Indicator */}

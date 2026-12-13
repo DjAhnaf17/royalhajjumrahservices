@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Instagram, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { BrandEmblem } from "@/components/layout/navbar";
 
@@ -12,16 +12,22 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-14 sm:py-16 sm:px-6 lg:px-8">
         <div className="grid gap-10 sm:gap-12 md:grid-cols-2 lg:grid-cols-12">
           <div className="lg:col-span-4 space-y-5">
-            <Link href="/" className="inline-flex items-center gap-3">
-              <BrandEmblem />
-              <div>
-                <div className="font-serif text-xl font-bold text-ivory">
-                  {siteConfig.name}
-                </div>
-                <div className="text-[11px] uppercase tracking-[0.2em] text-gold">
-                  Pilgrimage Store &amp; Essentials
-                </div>
-              </div>
+            <Link href="/" className="inline-flex items-center gap-3" aria-label={siteConfig.name}>
+              {siteConfig.logoUrl ? (
+                <BrandEmblem className="h-14 sm:h-16" />
+              ) : (
+                <>
+                  <BrandEmblem />
+                  <div>
+                    <div className="font-serif text-xl font-bold text-ivory">
+                      {siteConfig.name}
+                    </div>
+                    <div className="text-[11px] uppercase tracking-[0.2em] text-gold">
+                      Pilgrimage Store &amp; Essentials
+                    </div>
+                  </div>
+                </>
+              )}
             </Link>
             <p className="text-sm leading-relaxed text-ivory/75 max-w-sm">
               Your dedicated store for breathable Ihram garments, anti-theft
@@ -132,20 +138,52 @@ export function Footer() {
               Store Concierge
             </h3>
             <ul className="space-y-3 text-sm text-ivory/75">
+              {siteConfig.contacts.map((contact) => (
+                <li key={contact.rawPhone} className="flex items-start gap-2.5">
+                  <Phone className="h-4 w-4 text-gold mt-0.5 shrink-0" />
+                  <div>
+                    <div className="text-xs font-medium text-ivory/95">
+                      {contact.name}
+                    </div>
+                    <a
+                      href={contact.telHref}
+                      className="hover:text-gold transition-colors"
+                    >
+                      {contact.phone}
+                    </a>
+                  </div>
+                </li>
+              ))}
               <li className="flex items-start gap-2.5">
-                <Phone className="h-4 w-4 text-gold mt-0.5 shrink-0" />
-                <span>{siteConfig.supportPhone}</span>
+                <Instagram className="h-4 w-4 text-gold mt-0.5 shrink-0" />
+                <a
+                  href={siteConfig.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-gold transition-colors break-all"
+                >
+                  @{siteConfig.instagramHandle}
+                </a>
               </li>
               <li className="flex items-start gap-2.5">
                 <Mail className="h-4 w-4 text-gold mt-0.5 shrink-0" />
-                <span className="break-all">{siteConfig.supportEmail}</span>
+                <a
+                  href={`mailto:${siteConfig.supportEmail}`}
+                  className="break-all hover:text-gold transition-colors"
+                >
+                  {siteConfig.supportEmail}
+                </a>
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin className="h-4 w-4 text-gold mt-0.5 shrink-0" />
-                <span>
-                  {siteConfig.officeAddress ||
-                    "Serving Pilgrims Across India (Address Updating Soon)"}
-                </span>
+                <a
+                  href={`https://maps.google.com/?q=${encodeURIComponent(siteConfig.officeAddress)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-gold transition-colors"
+                >
+                  {siteConfig.officeAddress}
+                </a>
               </li>
             </ul>
           </div>
