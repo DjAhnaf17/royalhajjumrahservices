@@ -7,7 +7,14 @@ import { requireAdminUser } from "@/lib/auth";
 const createProductSchema = z.object({
   categoryId: z.string().min(1),
   name: z.string().min(2).max(160),
-  slug: z.string().min(2).max(160),
+  slug: z
+    .string()
+    .min(2)
+    .max(160)
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Use lowercase letters, numbers and dashes"
+    ),
   subtitle: z.string().max(250).optional(),
   description: z.string().min(5),
   price: z.coerce.number().positive(),
@@ -41,11 +48,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const json = await req.json();
+  const json = await req.json().catch(() => null);
   const parsed = createProductSchema.safeParse(json);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Invalid product data", details: parsed.error.flatten() },
+      {
+        error: parsed.error.issues[0]
+          ? `${parsed.error.issues[0].path.join(".")}: ${parsed.error.issues[0].message}`
+          : "Invalid product data",
+        details: parsed.error.flatten(),
+      },
       { status: 400 }
     );
   }
@@ -54,6 +66,17 @@ export async function POST(req: Request) {
   const sku = `RHU-${data.slug.slice(0, 8).toUpperCase()}-${Date.now()
     .toString()
     .slice(-4)}`;
+
+  const slugTaken = await prisma.product.findUnique({
+    where: { slug: data.slug },
+    select: { id: true },
+  });
+  if (slugTaken) {
+    return NextResponse.json(
+      { error: `The slug "${data.slug}" is already used by another product.` },
+      { status: 409 }
+    );
+  }
 
   const created = await prisma.product.create({
     data: {
@@ -98,38 +121,120 @@ export async function POST(req: Request) {
   return NextResponse.json({ product: created }, { status: 201 });
 }
 
+const updateProductSchema = z.object({
+  productId: z.string().min(1),
+  isActive: z.boolean().optional(),
+  price: z.coerce.number().positive().max(10_000_000).optional(),
+  compareAtPrice: z.coerce
+    .number()
+    .positive()
+    .max(10_000_000)
+    .nullable()
+    .optional(),
+  stockQuantity: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  lowStockThreshold: z.coerce.number().int().min(0).max(100_000).optional(),
+});
+
 export async function PATCH(req: Request) {
   const admin = await requireAdminUser();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const schema = z.object({
-    productId: z.string(),
-    isActive: z.boolean().optional(),
-    stockQuantity: z.coerce.number().int().min(0).optional(),
-  });
-
-  const parsed = schema.safeParse(await req.json());
+  const parsed = updateProductSchema.safeParse(
+    await req.json().catch(() => null)
+  );
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid update payload" }, { status: 400 });
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? "Invalid update payload" },
+      { status: 400 }
+    );
   }
 
-  const { productId, isActive, stockQuantity } = parsed.data;
+  const {
+    productId,
+    isActive,
+    price,
+    compareAtPrice,
+    stockQuantity,
+    lowStockThreshold,
+  } = parsed.data;
 
-  if (typeof isActive === "boolean") {
-    await prisma.product.update({
-      where: { id: productId },
-      data: { isActive },
-    });
+  const product = await prisma.product.findUnique({
+    where: { id: productId },
+    include: { variants: true, inventory: true },
+  });
+  if (!product) {
+    return NextResponse.json({ error: "Product not found" }, { status: 404 });
   }
 
-  if (typeof stockQuantity === "number") {
-    await prisma.inventory.updateMany({
-      where: { productId },
-      data: { quantity: stockQuantity },
-    });
+  const finalPrice = price ?? Number(product.price);
+  const finalCompareAt =
+    compareAtPrice !== undefined
+      ? compareAtPrice
+      : product.compareAtPrice
+        ? Number(product.compareAtPrice)
+        : null;
+  if (finalCompareAt !== null && finalCompareAt <= finalPrice) {
+    return NextResponse.json(
+      { error: "The original price must be higher than the selling price." },
+      { status: 400 }
+    );
   }
+
+  await prisma.$transaction(
+    async (tx) => {
+      const productData = {
+        ...(typeof isActive === "boolean" ? { isActive } : {}),
+        ...(price !== undefined ? { price } : {}),
+        ...(compareAtPrice !== undefined ? { compareAtPrice } : {}),
+      };
+      if (Object.keys(productData).length > 0) {
+        await tx.product.update({
+          where: { id: productId },
+          data: productData,
+        });
+      }
+
+      if (stockQuantity === undefined && lowStockThreshold === undefined) {
+        return;
+      }
+
+      // Stock lives on the default variant's inventory row (one per product here).
+      const defaultVariant =
+        product.variants.find((v) => v.isDefault) ?? product.variants[0];
+      const row =
+        product.inventory.find((inv) => inv.variantId === defaultVariant?.id) ??
+        product.inventory[0];
+
+      if (row) {
+        await tx.inventory.update({
+          where: { id: row.id },
+          data: {
+            ...(stockQuantity !== undefined ? { quantity: stockQuantity } : {}),
+            ...(lowStockThreshold !== undefined ? { lowStockThreshold } : {}),
+          },
+        });
+        // Any extra rows would make the shop show more stock than the admin set.
+        if (stockQuantity !== undefined) {
+          await tx.inventory.updateMany({
+            where: { productId, id: { not: row.id } },
+            data: { quantity: 0 },
+          });
+        }
+      } else {
+        await tx.inventory.create({
+          data: {
+            productId,
+            variantId: defaultVariant?.id ?? null,
+            quantity: stockQuantity ?? 0,
+            ...(lowStockThreshold !== undefined ? { lowStockThreshold } : {}),
+          },
+        });
+      }
+    },
+    { maxWait: 10_000, timeout: 20_000 }
+  );
 
   revalidateCatalog();
   return NextResponse.json({ success: true });

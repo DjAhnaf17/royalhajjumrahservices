@@ -10,10 +10,20 @@ export default async function AdminPage() {
     redirect("/login?redirect=/admin");
   }
 
-  const [orders, products, categories, inquiries, packages] = await Promise.all([
+  const [
+    orders,
+    products,
+    categories,
+    inquiries,
+    packages,
+    orderCount,
+    revenue,
+    inquiryCount,
+  ] = await Promise.all([
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
-      take: 50,
+      take: 100,
+      include: { items: true },
     }),
     prisma.product.findMany({
       include: { category: true, inventory: true },
@@ -30,11 +40,13 @@ export default async function AdminPage() {
     prisma.travelPackage.findMany({
       orderBy: { createdAt: "desc" },
     }),
+    prisma.order.count(),
+    prisma.order.aggregate({
+      _sum: { totalAmount: true },
+      where: { status: { notIn: ["CANCELLED", "REFUNDED"] } },
+    }),
+    prisma.bookingInquiry.count(),
   ]);
-
-  const totalRevenue = orders
-    .filter((o) => o.status !== "CANCELLED" && o.status !== "REFUNDED")
-    .reduce((sum, o) => sum + Number(o.totalAmount), 0);
 
   return (
     <div className="bg-ivory py-12 lg:py-16">
@@ -53,20 +65,35 @@ export default async function AdminPage() {
 
         <AdminDashboardClient
           stats={{
-            totalOrders: orders.length,
-            totalProducts: products.length,
-            totalRevenue,
-            totalInquiries: inquiries.length,
+            totalOrders: orderCount,
+            totalProducts: products.filter((p) => p.isActive).length,
+            totalRevenue: Number(revenue._sum.totalAmount ?? 0),
+            totalInquiries: inquiryCount,
           }}
           orders={orders.map((o) => ({
             id: o.id,
             orderNumber: o.orderNumber,
             customerName: o.customerName,
             customerEmail: o.customerEmail,
+            customerPhone: o.customerPhone,
+            shippingAddress: formatAddress(o.shippingAddress),
+            notes: o.notes,
+            subtotal: Number(o.subtotal),
+            shippingFee: Number(o.shippingFee),
+            discountAmount: Number(o.discountAmount),
             totalAmount: Number(o.totalAmount),
             status: o.status,
             paymentStatus: o.paymentStatus,
+            trackingNumber: o.trackingNumber,
             createdAt: o.createdAt.toISOString(),
+            items: o.items.map((item) => ({
+              id: item.id,
+              productName: item.productName,
+              variantName: item.variantName,
+              quantity: item.quantity,
+              unitPrice: Number(item.unitPrice),
+              lineTotal: Number(item.lineTotal),
+            })),
           }))}
           products={products.map((p) => ({
             id: p.id,
@@ -74,7 +101,9 @@ export default async function AdminPage() {
             slug: p.slug,
             categoryName: p.category.name,
             price: Number(p.price),
+            compareAtPrice: p.compareAtPrice ? Number(p.compareAtPrice) : null,
             stock: p.inventory.reduce((s, inv) => s + inv.quantity, 0),
+            lowStockThreshold: p.inventory[0]?.lowStockThreshold ?? 10,
             isActive: p.isActive,
           }))}
           categories={categories}
@@ -100,4 +129,19 @@ export default async function AdminPage() {
       </div>
     </div>
   );
+}
+
+function formatAddress(value: unknown): string {
+  if (!value || typeof value !== "object") return "";
+  const a = value as Record<string, unknown>;
+  return [
+    a.addressLine1,
+    a.addressLine2,
+    a.city,
+    a.state,
+    a.postalCode,
+    a.country,
+  ]
+    .filter((part) => typeof part === "string" && part.trim() !== "")
+    .join(", ");
 }

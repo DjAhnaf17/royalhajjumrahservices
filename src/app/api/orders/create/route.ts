@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { evaluatePromoCode, generateReferenceCode } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
 import { SAMPLE_PRODUCTS } from "@/lib/sample-data";
+import { deductStock, InsufficientStockError } from "@/lib/inventory";
 
 const createOrderSchema = z.object({
   customerName: z.string().min(2).max(120),
@@ -36,7 +37,9 @@ const createOrderSchema = z.object({
 
 function isDatabaseConfigured(): boolean {
   const url = process.env.DATABASE_URL;
-  return Boolean(url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]"));
+  return Boolean(
+    url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]")
+  );
 }
 
 export async function POST(req: Request) {
@@ -74,7 +77,7 @@ export async function POST(req: Request) {
             OR: [{ id: reqItem.productId }, { slug: reqItem.slug }],
             isActive: true,
           },
-          include: { variants: true },
+          include: { variants: { where: { isActive: true } }, inventory: true },
         });
         if (!product) {
           return NextResponse.json(
@@ -82,9 +85,38 @@ export async function POST(req: Request) {
             { status: 404 }
           );
         }
-        const variant = product.variants.find(
-          (v) => v.id === reqItem.variantId
-        );
+        const variant =
+          product.variants.find((v) => v.id === reqItem.variantId) ??
+          product.variants.find((v) => v.isDefault) ??
+          product.variants[0];
+
+        // Early check so customers see a clear message before payment starts.
+        // The real, race-safe deduction happens in the transaction below.
+        const available = product.inventory
+          .filter(
+            (inv) => !variant || !inv.variantId || inv.variantId === variant.id
+          )
+          .reduce(
+            (sum, inv) =>
+              sum + Math.max(0, inv.quantity - inv.reservedQuantity),
+            0
+          );
+        const alreadyRequested = resolvedItems
+          .filter(
+            (r) =>
+              r.productId === product.id &&
+              r.variantId === (variant?.id ?? null)
+          )
+          .reduce((sum, r) => sum + r.quantity, 0);
+        if (available < alreadyRequested + reqItem.quantity) {
+          return NextResponse.json(
+            {
+              error: new InsufficientStockError(product.name, available)
+                .message,
+            },
+            { status: 409 }
+          );
+        }
         const unitPrice =
           Number(product.price) + (variant ? Number(variant.priceDelta) : 0);
         const lineTotal = unitPrice * reqItem.quantity;
@@ -140,9 +172,7 @@ export async function POST(req: Request) {
     const rzpKeyId = process.env.RAZORPAY_KEY_ID;
     const rzpKeySecret = process.env.RAZORPAY_KEY_SECRET;
     const hasRazorpayKeys = Boolean(
-      rzpKeyId &&
-        rzpKeySecret &&
-        !rzpKeyId.includes("xxxx")
+      rzpKeyId && rzpKeySecret && !rzpKeyId.includes("xxxx")
     );
 
     if (input.paymentMethod === "RAZORPAY" && hasRazorpayKeys) {
@@ -160,44 +190,50 @@ export async function POST(req: Request) {
 
     if (dbReady) {
       const user = await getCurrentUser();
-      await prisma.order.create({
-        data: {
-          orderNumber,
-          userId: user?.id ?? null,
-          customerName: input.customerName,
-          customerEmail: input.customerEmail,
-          customerPhone: input.customerPhone,
-          shippingAddress: input.shippingAddress,
-          subtotal,
-          shippingFee,
-          discountAmount,
-          totalAmount,
-          currency: "INR",
-          status: input.paymentMethod === "COD" ? "CONFIRMED" : "PENDING",
-          paymentStatus: "PENDING",
-          notes: input.notes ?? null,
-          items: {
-            create: resolvedItems.map((item) => ({
-              productId: item.productId,
-              variantId: item.variantId,
-              productName: item.productName,
-              variantName: item.variantName,
-              unitPrice: item.unitPrice,
-              quantity: item.quantity,
-              lineTotal: item.lineTotal,
-            })),
-          },
-          payments: {
-            create: {
-              provider: input.paymentMethod === "COD" ? "COD" : "RAZORPAY",
-              providerOrderId: razorpayOrderId,
-              amount: totalAmount,
+      await prisma.$transaction(
+        async (tx) => {
+          await deductStock(tx, resolvedItems);
+          await tx.order.create({
+            data: {
+              orderNumber,
+              userId: user?.id ?? null,
+              customerName: input.customerName,
+              customerEmail: input.customerEmail,
+              customerPhone: input.customerPhone,
+              shippingAddress: input.shippingAddress,
+              subtotal,
+              shippingFee,
+              discountAmount,
+              totalAmount,
               currency: "INR",
-              status: "PENDING",
+              status: input.paymentMethod === "COD" ? "CONFIRMED" : "PENDING",
+              paymentStatus: "PENDING",
+              notes: input.notes ?? null,
+              items: {
+                create: resolvedItems.map((item) => ({
+                  productId: item.productId,
+                  variantId: item.variantId,
+                  productName: item.productName,
+                  variantName: item.variantName,
+                  unitPrice: item.unitPrice,
+                  quantity: item.quantity,
+                  lineTotal: item.lineTotal,
+                })),
+              },
+              payments: {
+                create: {
+                  provider: input.paymentMethod === "COD" ? "COD" : "RAZORPAY",
+                  providerOrderId: razorpayOrderId,
+                  amount: totalAmount,
+                  currency: "INR",
+                  status: "PENDING",
+                },
+              },
             },
-          },
+          });
         },
-      });
+        { maxWait: 10_000, timeout: 20_000 }
+      );
     }
 
     return NextResponse.json({
@@ -210,6 +246,9 @@ export async function POST(req: Request) {
       razorpayKeyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null,
     });
   } catch (error) {
+    if (error instanceof InsufficientStockError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
     console.error("Order creation error:", error);
     return NextResponse.json(
       { error: "Unable to create order at this time." },

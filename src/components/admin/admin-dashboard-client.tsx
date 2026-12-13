@@ -1,12 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   BarChart3,
   CalendarCheck,
+  ChevronDown,
   FileText,
   Package,
+  Search,
   ShoppingCart,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
@@ -27,20 +30,27 @@ interface AdminProps {
     orderNumber: string;
     customerName: string;
     customerEmail: string;
+    customerPhone: string;
+    shippingAddress: string;
+    notes: string | null;
+    subtotal: number;
+    shippingFee: number;
+    discountAmount: number;
     totalAmount: number;
     status: string;
     paymentStatus: string;
+    trackingNumber: string | null;
     createdAt: string;
+    items: {
+      id: string;
+      productName: string;
+      variantName: string | null;
+      quantity: number;
+      unitPrice: number;
+      lineTotal: number;
+    }[];
   }[];
-  products: {
-    id: string;
-    name: string;
-    slug: string;
-    categoryName: string;
-    price: number;
-    stock: number;
-    isActive: boolean;
-  }[];
+  products: AdminProduct[];
   categories: { id: string; name: string }[];
   inquiries: {
     id: string;
@@ -62,10 +72,48 @@ interface AdminProps {
   }[];
 }
 
+interface AdminProduct {
+  id: string;
+  name: string;
+  slug: string;
+  categoryName: string;
+  price: number;
+  compareAtPrice: number | null;
+  stock: number;
+  lowStockThreshold: number;
+  isActive: boolean;
+}
+
+type AdminOrder = AdminProps["orders"][number];
+
+const ORDER_STATUSES = [
+  "PENDING",
+  "CONFIRMED",
+  "PROCESSING",
+  "SHIPPED",
+  "DELIVERED",
+  "CANCELLED",
+  "REFUNDED",
+];
+const PAYMENT_STATUSES = [
+  "PENDING",
+  "AUTHORIZED",
+  "CAPTURED",
+  "FAILED",
+  "REFUNDED",
+];
+
+function stockBadge(p: AdminProduct) {
+  if (p.stock <= 0) return <Badge variant="destructive">Out of stock</Badge>;
+  if (p.stock <= p.lowStockThreshold)
+    return <Badge variant="destructive">Low: {p.stock} left</Badge>;
+  return <Badge variant="gold">{p.stock} in stock</Badge>;
+}
+
 export function AdminDashboardClient({
   stats,
   orders: initialOrders,
-  products: initialProducts,
+  products,
   categories,
   inquiries: initialInquiries,
   packages: initialPackages,
@@ -93,20 +141,56 @@ export function AdminDashboardClient({
     headline: "Your Sacred Journey Begins Here.",
   });
 
-  const lowStock = initialProducts.filter((p) => p.stock <= 10);
+  const router = useRouter();
+  const [productQuery, setProductQuery] = useState("");
+  const [stockFilter, setStockFilter] = useState<
+    "all" | "low" | "out" | "hidden"
+  >("all");
+  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+  const [busyOrder, setBusyOrder] = useState<string | null>(null);
 
-  const handleOrderStatusChange = async (orderId: string, status: string) => {
+  const lowStock = products.filter(
+    (p) => p.isActive && p.stock <= p.lowStockThreshold
+  );
+
+  const visibleProducts = products.filter((p) => {
+    const q = productQuery.trim().toLowerCase();
+    if (q && !`${p.name} ${p.categoryName} ${p.slug}`.toLowerCase().includes(q))
+      return false;
+    if (stockFilter === "low")
+      return p.stock > 0 && p.stock <= p.lowStockThreshold;
+    if (stockFilter === "out") return p.stock <= 0;
+    if (stockFilter === "hidden") return !p.isActive;
+    return true;
+  });
+
+  const updateOrder = async (
+    orderId: string,
+    changes: Partial<
+      Pick<AdminOrder, "status" | "paymentStatus" | "trackingNumber">
+    >
+  ) => {
     setFeedback("");
-    const res = await fetch("/api/admin/orders", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, status }),
-    });
-    if (res.ok) {
+    setBusyOrder(orderId);
+    try {
+      const res = await fetch("/api/admin/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, ...changes }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback(data.error || "Unable to update the order.");
+        return;
+      }
       setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status } : o))
+        prev.map((o) => (o.id === orderId ? { ...o, ...changes } : o))
       );
-      setFeedback("Order status updated.");
+      setFeedback("Order updated.");
+      // Status changes can move stock, so reload product figures.
+      if (changes.status) router.refresh();
+    } finally {
+      setBusyOrder(null);
     }
   };
 
@@ -139,6 +223,7 @@ export function AdminDashboardClient({
     const data = await res.json();
     if (res.ok) {
       setFeedback(`Created product: ${data.product.name}`);
+      router.refresh();
       setNewProduct({
         categoryId: categories[0]?.id || "",
         name: "",
@@ -283,7 +368,7 @@ export function AdminDashboardClient({
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-gold-dark" />
                 <h2 className="font-serif text-xl font-semibold text-forest">
-                  Inventory Alerts (≤ 10 Units)
+                  Inventory Alerts
                 </h2>
               </div>
               {lowStock.length === 0 ? (
@@ -297,7 +382,7 @@ export function AdminDashboardClient({
                     className="flex items-center justify-between border-b border-border/60 pb-2 text-sm"
                   >
                     <span>{item.name}</span>
-                    <Badge variant="destructive">{item.stock} left</Badge>
+                    {stockBadge(item)}
                   </div>
                 ))
               )}
@@ -396,25 +481,52 @@ export function AdminDashboardClient({
           </form>
 
           <div className="lg:col-span-7 rounded-2xl border border-border bg-white p-6 space-y-4">
-            <h2 className="font-serif text-xl font-semibold text-forest">
-              Catalog ({initialProducts.length})
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-serif text-xl font-semibold text-forest">
+                Prices &amp; Stock ({products.length})
+              </h2>
+              <select
+                value={stockFilter}
+                onChange={(e) =>
+                  setStockFilter(e.target.value as typeof stockFilter)
+                }
+                className="h-9 rounded-lg border border-border bg-ivory px-2.5 text-xs font-medium"
+                aria-label="Filter products"
+              >
+                <option value="all">All products</option>
+                <option value="low">Low stock</option>
+                <option value="out">Out of stock</option>
+                <option value="hidden">Hidden from shop</option>
+              </select>
+            </div>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={productQuery}
+                onChange={(e) => setProductQuery(e.target.value)}
+                placeholder="Search products"
+                className="pl-9"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Stock goes down automatically when a customer orders and comes
+              back when you cancel or refund the order.
+            </p>
             <div className="divide-y divide-border">
-              {initialProducts.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between py-3 text-sm"
-                >
-                  <div>
-                    <div className="font-semibold text-forest">{p.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {p.categoryName} · Stock: {p.stock}
-                    </div>
-                  </div>
-                  <div className="font-semibold text-forest">
-                    {formatCurrency(p.price)}
-                  </div>
-                </div>
+              {visibleProducts.length === 0 && (
+                <p className="py-4 text-sm text-muted-foreground">
+                  No products match.
+                </p>
+              )}
+              {visibleProducts.map((p) => (
+                <ProductStockRow
+                  key={`${p.id}:${p.price}:${p.compareAtPrice}:${p.stock}:${p.lowStockThreshold}:${p.isActive}`}
+                  product={p}
+                  onSaved={(message) => {
+                    setFeedback(message);
+                    router.refresh();
+                  }}
+                />
               ))}
             </div>
           </div>
@@ -425,51 +537,90 @@ export function AdminDashboardClient({
       {tab === "orders" && (
         <div className="rounded-2xl border border-border bg-white p-6 space-y-4">
           <h2 className="font-serif text-xl font-semibold text-forest">
-            Order Management
+            Order Management ({orders.length})
           </h2>
+          {orders.length === 0 && (
+            <p className="text-sm text-muted-foreground">No orders yet.</p>
+          )}
           <div className="divide-y divide-border">
-            {orders.map((o) => (
-              <div
-                key={o.id}
-                className="flex flex-wrap items-center justify-between gap-4 py-4 text-sm"
-              >
-                <div>
-                  <div className="font-mono font-bold text-forest">
-                    {o.orderNumber}
+            {orders.map((o) => {
+              const open = expandedOrder === o.id;
+              const busy = busyOrder === o.id;
+              return (
+                <div key={o.id} className="py-4 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedOrder(open ? null : o.id)}
+                      className="flex items-start gap-2 text-left cursor-pointer"
+                      aria-expanded={open}
+                    >
+                      <ChevronDown
+                        className={`mt-0.5 h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+                      />
+                      <div>
+                        <div className="font-mono font-bold text-forest">
+                          {o.orderNumber}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {o.customerName} ({o.customerEmail}) ·{" "}
+                          {new Date(o.createdAt).toLocaleString("en-IN")}
+                        </div>
+                      </div>
+                    </button>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-semibold">
+                        {formatCurrency(o.totalAmount)}
+                      </span>
+                      <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                        Order
+                        <select
+                          value={o.status}
+                          disabled={busy}
+                          onChange={(e) =>
+                            updateOrder(o.id, { status: e.target.value })
+                          }
+                          className="h-9 rounded-lg border border-border bg-ivory px-2.5 text-xs font-medium text-charcoal"
+                        >
+                          {ORDER_STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                        Payment
+                        <select
+                          value={o.paymentStatus}
+                          disabled={busy}
+                          onChange={(e) =>
+                            updateOrder(o.id, { paymentStatus: e.target.value })
+                          }
+                          className="h-9 rounded-lg border border-border bg-ivory px-2.5 text-xs font-medium text-charcoal"
+                        >
+                          {PAYMENT_STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {o.customerName} ({o.customerEmail}) · Payment:{" "}
-                    {o.paymentStatus}
-                  </div>
+
+                  {open && (
+                    <OrderDetails
+                      order={o}
+                      busy={busy}
+                      onSaveTracking={(trackingNumber) =>
+                        updateOrder(o.id, { trackingNumber })
+                      }
+                    />
+                  )}
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-semibold">
-                    {formatCurrency(o.totalAmount)}
-                  </span>
-                  <select
-                    value={o.status}
-                    onChange={(e) =>
-                      handleOrderStatusChange(o.id, e.target.value)
-                    }
-                    className="h-9 rounded-lg border border-border bg-ivory px-2.5 text-xs font-medium"
-                  >
-                    {[
-                      "PENDING",
-                      "CONFIRMED",
-                      "PROCESSING",
-                      "SHIPPED",
-                      "DELIVERED",
-                      "CANCELLED",
-                      "REFUNDED",
-                    ].map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -503,13 +654,17 @@ export function AdminDashboardClient({
                     }
                     className="h-9 rounded-lg border border-border bg-ivory px-2.5 text-xs font-medium"
                   >
-                    {["NEW", "CONTACTED", "QUOTED", "CONFIRMED", "CANCELLED"].map(
-                      (s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      )
-                    )}
+                    {[
+                      "NEW",
+                      "CONTACTED",
+                      "QUOTED",
+                      "CONFIRMED",
+                      "CANCELLED",
+                    ].map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
                   </select>
                 </div>
               ))}
@@ -581,6 +736,244 @@ export function AdminDashboardClient({
           <Button type="submit">Save Content Settings</Button>
         </form>
       )}
+    </div>
+  );
+}
+
+function ProductStockRow({
+  product,
+  onSaved,
+}: {
+  product: AdminProduct;
+  onSaved: (message: string) => void;
+}) {
+  const [price, setPrice] = useState(String(product.price));
+  const [compareAt, setCompareAt] = useState(
+    product.compareAtPrice ? String(product.compareAtPrice) : ""
+  );
+  const [stock, setStock] = useState(String(product.stock));
+  const [threshold, setThreshold] = useState(String(product.lowStockThreshold));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const dirty =
+    Number(price) !== product.price ||
+    (compareAt === "" ? null : Number(compareAt)) !== product.compareAtPrice ||
+    Number(stock) !== product.stock ||
+    Number(threshold) !== product.lowStockThreshold;
+
+  const save = async (changes: Record<string, unknown>, message: string) => {
+    setSaving(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/products", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: product.id, ...changes }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Unable to save.");
+        return;
+      }
+      onSaved(message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    save(
+      {
+        price: Number(price),
+        compareAtPrice: compareAt === "" ? null : Number(compareAt),
+        stockQuantity: Number(stock),
+        lowStockThreshold: Number(threshold),
+      },
+      `Saved ${product.name}.`
+    );
+  };
+
+  const fieldClass = "h-9 text-sm";
+
+  return (
+    <form onSubmit={handleSave} className="space-y-3 py-4 text-sm">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div className="font-semibold text-forest">{product.name}</div>
+          <div className="text-xs text-muted-foreground">
+            {product.categoryName}
+            {!product.isActive && " · Hidden from shop"}
+          </div>
+        </div>
+        {stockBadge(product)}
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="space-y-1">
+          <Label className="text-xs">Price (INR)</Label>
+          <Input
+            type="number"
+            min="1"
+            step="0.01"
+            required
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            className={fieldClass}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs">Original price</Label>
+          <Input
+            type="number"
+            min="1"
+            step="0.01"
+            placeholder="None"
+            value={compareAt}
+            onChange={(e) => setCompareAt(e.target.value)}
+            className={fieldClass}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs">Stock</Label>
+          <Input
+            type="number"
+            min="0"
+            step="1"
+            required
+            value={stock}
+            onChange={(e) => setStock(e.target.value)}
+            className={fieldClass}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs">Alert at</Label>
+          <Input
+            type="number"
+            min="0"
+            step="1"
+            required
+            value={threshold}
+            onChange={(e) => setThreshold(e.target.value)}
+            className={fieldClass}
+          />
+        </div>
+      </div>
+      {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="sm" disabled={!dirty || saving}>
+          {saving ? "Saving…" : "Save"}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={saving}
+          onClick={() =>
+            save(
+              { isActive: !product.isActive },
+              product.isActive
+                ? `${product.name} is now hidden from the shop.`
+                : `${product.name} is now visible in the shop.`
+            )
+          }
+        >
+          {product.isActive ? "Hide from shop" : "Show in shop"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function OrderDetails({
+  order,
+  busy,
+  onSaveTracking,
+}: {
+  order: AdminOrder;
+  busy: boolean;
+  onSaveTracking: (trackingNumber: string) => void;
+}) {
+  const [tracking, setTracking] = useState(order.trackingNumber ?? "");
+
+  return (
+    <div className="mt-4 ml-6 grid gap-6 rounded-xl bg-ivory p-4 lg:grid-cols-2">
+      <div className="space-y-2">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Items
+        </h3>
+        {order.items.map((item) => (
+          <div key={item.id} className="flex justify-between gap-4">
+            <span>
+              {item.productName}
+              {item.variantName && item.variantName !== "Standard"
+                ? ` (${item.variantName})`
+                : ""}{" "}
+              × {item.quantity}
+            </span>
+            <span className="font-medium">
+              {formatCurrency(item.lineTotal)}
+            </span>
+          </div>
+        ))}
+        <div className="space-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
+          <div className="flex justify-between">
+            <span>Subtotal</span>
+            <span>{formatCurrency(order.subtotal)}</span>
+          </div>
+          {order.discountAmount > 0 && (
+            <div className="flex justify-between">
+              <span>Discount</span>
+              <span>−{formatCurrency(order.discountAmount)}</span>
+            </div>
+          )}
+          <div className="flex justify-between">
+            <span>Shipping</span>
+            <span>
+              {order.shippingFee > 0
+                ? formatCurrency(order.shippingFee)
+                : "Free"}
+            </span>
+          </div>
+          <div className="flex justify-between font-semibold text-forest">
+            <span>Total</span>
+            <span>{formatCurrency(order.totalAmount)}</span>
+          </div>
+        </div>
+      </div>
+      <div className="space-y-3">
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Customer
+          </h3>
+          <p>{order.customerName}</p>
+          <p className="text-muted-foreground">
+            {order.customerEmail} · {order.customerPhone}
+          </p>
+          <p className="text-muted-foreground">{order.shippingAddress}</p>
+          {order.notes && (
+            <p className="mt-1 text-muted-foreground">Note: {order.notes}</p>
+          )}
+        </div>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSaveTracking(tracking.trim());
+          }}
+        >
+          <Input
+            value={tracking}
+            onChange={(e) => setTracking(e.target.value)}
+            placeholder="Courier tracking number"
+            maxLength={100}
+            className="h-9 text-sm"
+          />
+          <Button type="submit" size="sm" disabled={busy}>
+            Save
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }
