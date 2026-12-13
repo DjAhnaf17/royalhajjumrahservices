@@ -192,7 +192,15 @@ export function Footer() {
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-ivory/15 pt-8 text-xs text-ivory/70 md:flex-row">
           <p className="text-center md:text-left">
             © {year} {siteConfig.name}. All rights reserved. Developed by{" "}
-            <span className="font-semibold text-gold-light">anxff.io</span>.
+            <a
+              href="https://anxff-xo.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-gold-light underline-offset-4 hover:text-gold hover:underline transition-colors"
+            >
+              anxff.xo
+            </a>
+            .
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-5">
             <Link href="/privacy-policy" className="hover:text-gold transition-colors">
