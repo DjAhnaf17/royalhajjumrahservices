@@ -1,4 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// unstable_cache needs the Next.js runtime; in unit tests call straight through.
+vi.mock("next/cache", () => ({
+  unstable_cache: <T>(fn: T) => fn,
+  revalidateTag: () => {},
+}));
 import crypto from "crypto";
 import { getProductCategories, getProducts, getTravelPackages } from "@/services/catalog.service";
 import { SAMPLE_CATEGORIES, SAMPLE_PRODUCTS } from "@/lib/sample-data";
@@ -18,6 +24,16 @@ describe("Catalog & Travel Service Layer", () => {
     for (let i = 1; i < sorted.length; i++) {
       expect(sorted[i].price).toBeGreaterThanOrEqual(sorted[i - 1].price);
     }
+  });
+
+  it("answers searches from the product list", async () => {
+    const results = await getProducts({ search: "  IHRAM " });
+    expect(results.length).toBeGreaterThan(0);
+    expect(results.length).toBeLessThan(SAMPLE_PRODUCTS.length);
+    for (const p of results) {
+      expect(`${p.name} ${p.subtitle ?? ""} ${p.categoryName}`.toLowerCase()).toContain("ihram");
+    }
+    expect(await getProducts({ search: "zzz-no-match" })).toEqual([]);
   });
 
   it("returns Hajj and Umrah travel packages with hotel metadata", async () => {

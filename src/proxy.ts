@@ -5,8 +5,15 @@ export async function proxy(request: NextRequest) {
   return await updateSession(request);
 }
 
+// Only run the Supabase session check where the signed-in user is actually
+// read. Public pages (home, shop, products, contact...) skip it entirely so
+// they are served without waiting on Supabase Auth.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|webm)$).*)",
+    "/account/:path*",
+    "/admin/:path*",
+    "/api/admin/:path*",
+    "/api/inquiries",
+    "/api/orders/create",
   ],
 };

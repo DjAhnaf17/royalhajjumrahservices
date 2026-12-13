@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateCatalog } from "@/lib/revalidate-catalog";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdminUser } from "@/lib/auth";
@@ -93,6 +94,7 @@ export async function POST(req: Request) {
     });
   }
 
+  revalidateCatalog();
   return NextResponse.json({ product: created }, { status: 201 });
 }
 
@@ -129,5 +131,6 @@ export async function PATCH(req: Request) {
     });
   }
 
+  revalidateCatalog();
   return NextResponse.json({ success: true });
 }
