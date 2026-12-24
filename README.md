@@ -1,10 +1,10 @@
 # Royal Hajj & Umrah — E-Commerce & Pilgrimage Services Platform
 
-A production-ready Next.js App Router e-commerce and pilgrimage coordination platform built with TypeScript, Tailwind CSS v4, Motion for React, Prisma ORM, Supabase Auth & PostgreSQL, Razorpay, and Resend.
+A production-ready Next.js App Router e-commerce and pilgrimage coordination platform built with TypeScript, Tailwind CSS v4, Motion for React, Prisma ORM, Supabase Auth & PostgreSQL, and Resend.
 
 ## Quick Start
 
-1. Copy `.env.example` to `.env.local` and configure your PostgreSQL (`DATABASE_URL`, `DIRECT_URL`), Supabase, Razorpay, and Resend keys.
+1. Copy `.env.example` to `.env.local` and configure your PostgreSQL (`DATABASE_URL`, `DIRECT_URL`), Supabase, and Resend keys.
 2. Install dependencies:
    ```bash
    npm install

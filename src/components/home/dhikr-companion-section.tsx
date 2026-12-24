@@ -183,7 +183,7 @@ export function DhikrCompanionSection() {
                     cx="66"
                     cy="66"
                     r="58"
-                    stroke="#C6A15B"
+                    stroke="#D4AF37"
                     strokeWidth="6"
                     strokeLinecap="round"
                     fill="none"

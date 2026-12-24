@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import Razorpay from "razorpay";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { evaluatePromoCode, generateReferenceCode } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
 import { SAMPLE_PRODUCTS } from "@/lib/sample-data";
 import { deductStock, InsufficientStockError } from "@/lib/inventory";
-import { razorpayConfigured } from "@/lib/razorpay";
 
 const createOrderSchema = z.object({
   customerName: z.string().min(2).max(120),
@@ -23,7 +21,7 @@ const createOrderSchema = z.object({
   }),
   notes: z.string().max(500).optional(),
   promoCode: z.string().max(40).optional(),
-  paymentMethod: z.enum(["RAZORPAY", "COD"]).default("RAZORPAY"),
+  paymentMethod: z.literal("COD"),
   items: z
     .array(
       z.object({
@@ -56,16 +54,6 @@ export async function POST(req: Request) {
 
     const input = parsed.data;
 
-    // Without keys an "online payment" order would be created but never paid.
-    if (input.paymentMethod === "RAZORPAY" && !razorpayConfigured()) {
-      return NextResponse.json(
-        {
-          error:
-            "Online payment is not available right now. Please choose Cash on Delivery.",
-        },
-        { status: 503 }
-      );
-    }
     const orderNumber = generateReferenceCode("RHU");
 
     // Server-side price calculation (never trust client totals)
@@ -180,23 +168,6 @@ export async function POST(req: Request) {
         : siteConfig.standardShippingFee;
     const totalAmount = Math.max(0, subtotal - discountAmount) + shippingFee;
 
-    let razorpayOrderId: string | null = null;
-    const rzpKeyId = process.env.RAZORPAY_KEY_ID;
-    const rzpKeySecret = process.env.RAZORPAY_KEY_SECRET;
-
-    if (input.paymentMethod === "RAZORPAY") {
-      const razorpay = new Razorpay({
-        key_id: rzpKeyId!,
-        key_secret: rzpKeySecret!,
-      });
-      const rzpOrder = await razorpay.orders.create({
-        amount: Math.round(totalAmount * 100),
-        currency: "INR",
-        receipt: orderNumber,
-      });
-      razorpayOrderId = rzpOrder.id;
-    }
-
     if (dbReady) {
       const user = await getCurrentUser();
       await prisma.$transaction(
@@ -215,7 +186,7 @@ export async function POST(req: Request) {
               discountAmount,
               totalAmount,
               currency: "INR",
-              status: input.paymentMethod === "COD" ? "CONFIRMED" : "PENDING",
+              status: "CONFIRMED",
               paymentStatus: "PENDING",
               notes: input.notes ?? null,
               items: {
@@ -231,8 +202,7 @@ export async function POST(req: Request) {
               },
               payments: {
                 create: {
-                  provider: input.paymentMethod === "COD" ? "COD" : "RAZORPAY",
-                  providerOrderId: razorpayOrderId,
+                  provider: input.paymentMethod,
                   amount: totalAmount,
                   currency: "INR",
                   status: "PENDING",
@@ -251,9 +221,6 @@ export async function POST(req: Request) {
       totalAmount,
       amountPaise: Math.round(totalAmount * 100),
       currency: "INR",
-      razorpayOrderId,
-      // The key id is public; read it at runtime so key changes need no rebuild.
-      razorpayKeyId: razorpayOrderId ? rzpKeyId : null,
     });
   } catch (error) {
     if (error instanceof InsufficientStockError) {

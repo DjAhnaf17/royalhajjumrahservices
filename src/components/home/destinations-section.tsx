@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, MapPin } from "lucide-react";
 import { RevealOnScroll, TiltCard } from "@/components/animations/motion-primitives";
 import { AmbientGoldenMotes } from "@/components/animations/royal-effects";
+import { useGsapParallaxImages } from "@/components/animations/royal-motion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -87,13 +88,18 @@ const DESTINATIONS: DestinationItem[] = [
 
 export function DestinationsSection() {
   const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  useGsapParallaxImages(sectionRef);
   const [selectedLandmarks, setSelectedLandmarks] = useState<Record<string, number>>({
     "Makkah Mukarramah": 0,
     "Madinah Munawwarah": 0,
   });
 
   return (
-    <section className="relative overflow-hidden bg-forest py-20 lg:py-28 text-ivory">
+    <section
+      ref={sectionRef}
+      className="relative overflow-hidden bg-forest py-20 lg:py-28 text-ivory"
+    >
       <AmbientGoldenMotes />
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -125,7 +131,7 @@ export function DestinationsSection() {
                         alt={dest.name}
                         fill
                         sizes="(max-width: 1024px) 100vw, 50vw"
-                        className="object-cover transition-transform duration-700 group-hover:scale-105"
+                        className="gsap-parallax-img object-cover will-change-transform"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/35 to-transparent" />
                       <div className="absolute bottom-5 left-6 right-6 flex items-end justify-between">

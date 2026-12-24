@@ -2,15 +2,22 @@
 @import "tw-animate-css";
 
 @theme inline {
-  /* Core Arabian Royal Palette */
-  --color-emerald-deep: #064E3B;
-  --color-forest: #0B3D2E;
-  --color-gold: #C6A15B;
-  --color-gold-light: #DEC185;
-  --color-gold-dark: #A58240;
-  --color-ivory: #FAF8F1;
-  --color-beige-soft: #EDE5D5;
-  --color-charcoal: #252525;
+  /* Core Royal Obsidian, Espresso & Gold Palette */
+  --color-obsidian: #0D0B09;
+  --color-espresso: #241A13;
+  --color-espresso-deep: #1A120D;
+  --color-champagne: #F3E3B6;
+  --color-sand: #C9B8A3;
+
+  /* Mapped Brand Tokens (harmonizes all existing sections) */
+  --color-emerald-deep: #241A13;
+  --color-forest: #0D0B09;
+  --color-gold: #D4AF37;
+  --color-gold-light: #F3E3B6;
+  --color-gold-dark: #9E7C22;
+  --color-ivory: #F5EFE6;
+  --color-beige-soft: #E9DFD0;
+  --color-charcoal: #14100C;
 
   /* Semantic UI Tokens */
   --color-background: var(--background);
@@ -46,54 +53,54 @@
 }
 
 :root {
-  --background: #FAF8F1;
-  --foreground: #252525;
+  --background: #F5EFE6;
+  --foreground: #14100C;
   --card: #FFFFFF;
-  --card-foreground: #252525;
+  --card-foreground: #14100C;
   --popover: #FFFFFF;
-  --popover-foreground: #252525;
-  --primary: #064E3B;
-  --primary-foreground: #FAF8F1;
-  --secondary: #EDE5D5;
-  --secondary-foreground: #0B3D2E;
-  --muted: #F3EFE4;
-  --muted-foreground: #5A5A55;
-  --accent: #C6A15B;
-  --accent-foreground: #1C1917;
+  --popover-foreground: #14100C;
+  --primary: #241A13;
+  --primary-foreground: #F5EFE6;
+  --secondary: #E9DFD0;
+  --secondary-foreground: #0D0B09;
+  --muted: #EFE7DA;
+  --muted-foreground: #665848;
+  --accent: #D4AF37;
+  --accent-foreground: #0D0B09;
   --destructive: #B91C1C;
   --destructive-foreground: #FFFFFF;
-  --border: #E2DAC9;
-  --input: #DDD4C1;
-  --ring: #C6A15B;
+  --border: #E0D3C0;
+  --input: #D8C9B4;
+  --ring: #D4AF37;
   --radius: 0.75rem;
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scrollbar-width: thin;
-  scrollbar-color: #C6A15B #0B3D2E;
+  scrollbar-color: #D4AF37 #0D0B09;
 }
 
-/* Custom Royal Arabian Gold & Emerald Scrollbar */
+/* Custom Royal Obsidian & Gold Scrollbar */
 ::-webkit-scrollbar {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-track {
-  background: linear-gradient(180deg, #0B3D2E 0%, #064E3B 50%, #0B3D2E 100%);
-  border-left: 1px solid rgba(198, 161, 91, 0.28);
+  background: linear-gradient(180deg, #0D0B09 0%, #241A13 50%, #0D0B09 100%);
+  border-left: 1px solid rgba(212, 175, 55, 0.22);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #DEC185 0%, #C6A15B 55%, #A58240 100%);
+  background: linear-gradient(180deg, #F3E3B6 0%, #D4AF37 55%, #9E7C22 100%);
   border-radius: 9999px;
-  border: 2px solid #0B3D2E;
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45);
+  border: 2px solid #0D0B09;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.4);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #F3DFAF 0%, #DEC185 55%, #C6A15B 100%);
+  background: linear-gradient(180deg, #FAF0D1 0%, #F3E3B6 55%, #D4AF37 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -111,43 +118,43 @@ body {
   overflow-x: hidden;
 }
 
-/* Subtle Arabian Geometric Girih Lattice */
+/* Subtle Royal Geometric Girih Lattice */
 .islamic-lattice-bg {
   background-image:
-    radial-gradient(circle at 1px 1px, rgba(198, 161, 91, 0.16) 1px, transparent 0),
-    linear-gradient(45deg, rgba(198, 161, 91, 0.03) 25%, transparent 25%),
-    linear-gradient(-45deg, rgba(198, 161, 91, 0.03) 25%, transparent 25%);
+    radial-gradient(circle at 1px 1px, rgba(212, 175, 55, 0.14) 1px, transparent 0),
+    linear-gradient(45deg, rgba(212, 175, 55, 0.03) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(212, 175, 55, 0.03) 25%, transparent 25%);
   background-size: 28px 28px, 56px 56px, 56px 56px;
 }
 
-/* Royal Arabian Light Glassmorphism */
+/* Royal Light Glassmorphism */
 .royal-glass {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.84) 0%,
-    rgba(250, 248, 241, 0.72) 100%
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(245, 239, 230, 0.74) 100%
   );
-  backdrop-filter: blur(18px) saturate(145%);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  border: 1px solid rgba(198, 161, 91, 0.3);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(212, 175, 55, 0.3);
   box-shadow:
-    0 12px 40px -12px rgba(11, 61, 46, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    0 12px 40px -12px rgba(13, 11, 9, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
-/* Royal Arabian Dark Emerald Glassmorphism */
+/* Royal Dark Obsidian-Espresso Glassmorphism */
 .royal-glass-dark {
   background: linear-gradient(
     145deg,
-    rgba(11, 61, 46, 0.62) 0%,
-    rgba(6, 78, 59, 0.44) 100%
+    rgba(36, 26, 19, 0.72) 0%,
+    rgba(13, 11, 9, 0.68) 100%
   );
-  backdrop-filter: blur(22px) saturate(155%);
-  -webkit-backdrop-filter: blur(22px) saturate(155%);
-  border: 1px solid rgba(222, 193, 133, 0.34);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid rgba(212, 175, 55, 0.34);
   box-shadow:
-    0 20px 50px -15px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(222, 193, 133, 0.3);
+    0 20px 50px -16px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(243, 227, 182, 0.22);
 }
 
 /* Subtle Gold Foil Text Shimmer */
@@ -166,16 +173,29 @@ body {
 .royal-gold-text {
   background: linear-gradient(
     110deg,
-    #C6A15B 0%,
-    #F3DFAF 35%,
-    #C6A15B 65%,
-    #A58240 100%
+    #F5EFE6 0%,
+    #F3E3B6 32%,
+    #D4AF37 64%,
+    #F3E3B6 100%
   );
   background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: goldSweep 8s ease-in-out infinite;
+  animation: goldSweep 9s ease-in-out infinite;
+}
+
+/* Static high-contrast luxury headline gradient (zero CPU repaint jitter) */
+.royal-hero-headline {
+  background: linear-gradient(
+    180deg,
+    #FBF6EC 0%,
+    #F3E3B6 55%,
+    #D4AF37 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -193,7 +213,7 @@ body {
 
 /* Accessible Focus Ring */
 :focus-visible {
-  outline: 2px solid #C6A15B;
+  outline: 2px solid #D4AF37;
   outline-offset: 2px;
 }
 

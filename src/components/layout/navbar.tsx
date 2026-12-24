@@ -52,8 +52,8 @@ export function BrandEmblem({ className }: { className?: string }) {
         cx="22"
         cy="22"
         r="20"
-        fill="#064E3B"
-        stroke="#C6A15B"
+        fill="#241A13"
+        stroke="#D4AF37"
         strokeWidth="1.5"
       />
       <rect
@@ -61,7 +61,7 @@ export function BrandEmblem({ className }: { className?: string }) {
         y="12.5"
         width="19"
         height="19"
-        stroke="#DEC185"
+        stroke="#F3E3B6"
         strokeWidth="1.25"
       />
       <rect
@@ -70,7 +70,7 @@ export function BrandEmblem({ className }: { className?: string }) {
         width="19"
         height="19"
         transform="rotate(45 22 22)"
-        stroke="#C6A15B"
+        stroke="#D4AF37"
         strokeWidth="1.25"
       />
       <circle cx="22" cy="22" r="3.2" fill="#FAF8F1" />
@@ -162,16 +162,16 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full px-2.5 pt-2.5 pb-1.5 sm:px-5 sm:pt-3 transition-all duration-300 pointer-events-none">
+      <header className="sticky top-0 z-40 w-full px-2.5 pt-2.5 pb-1.5 sm:px-6 sm:pt-3 transition-all duration-300 pointer-events-none">
         <div
           className={cn(
-            "pointer-events-auto mx-auto max-w-7xl rounded-2xl lg:rounded-full border transition-all duration-300",
+            "pointer-events-auto mx-auto max-w-[1400px] rounded-2xl lg:rounded-full border transition-all duration-300",
             scrolled
-              ? "bg-forest/95 border-gold/45 shadow-[0_18px_45px_-12px_rgba(11,61,46,0.75)] backdrop-blur-2xl"
-              : "bg-forest/88 border-gold/30 shadow-[0_12px_32px_-12px_rgba(11,61,46,0.55)] backdrop-blur-xl"
+              ? "bg-gradient-to-r from-[#241A13]/95 via-[#18110C]/95 to-[#0D0B09]/95 border-gold/45 shadow-[0_18px_45px_-12px_rgba(0,0,0,0.85)] backdrop-blur-md lg:backdrop-blur-2xl"
+              : "bg-gradient-to-r from-[#241A13]/78 via-[#19120D]/76 to-[#0D0B09]/78 border-gold/30 shadow-[0_12px_34px_-12px_rgba(0,0,0,0.68)] backdrop-blur-md lg:backdrop-blur-xl"
           )}
         >
-          <div className="flex h-14 sm:h-[68px] items-center justify-between gap-2 px-2.5 sm:px-5">
+          <div className="flex h-14 sm:h-[74px] items-center justify-between gap-2 px-3 sm:px-6">
             {/* Left: Ornate Gold Brand Logo */}
             <Link
               href="/"
@@ -197,7 +197,7 @@ export function Navbar() {
 
             {/* Center: Segmented Pill Nav with Sliding Gold Indicator */}
             <nav
-              className="hidden items-center gap-0.5 rounded-full border border-gold/25 bg-black/15 p-1 lg:flex"
+              className="hidden items-center gap-0.5 rounded-full border border-gold/28 bg-[#0D0B09]/55 p-1 lg:flex"
               aria-label="Main navigation"
               onMouseLeave={() => setHoveredNav(null)}
             >
@@ -339,7 +339,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-full border border-gold/30 bg-white/8 px-2.5 sm:px-3 text-xs font-medium text-ivory/90 transition-colors hover:border-gold hover:text-gold-light cursor-pointer"
+                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-full border border-gold/45 bg-[#0D0B09]/55 px-3 sm:px-4 text-xs font-medium text-champagne transition-colors hover:border-gold hover:bg-[#241A13] cursor-pointer"
                 aria-label="Open store search"
               >
                 <Search className="h-3.5 w-3.5 text-gold" />
@@ -348,12 +348,12 @@ export function Navbar() {
 
               <Link
                 href="/wishlist"
-                className="hidden sm:flex relative h-9 w-9 items-center justify-center rounded-full border border-gold/25 bg-white/5 text-ivory/90 transition-colors hover:border-gold hover:text-gold-light"
+                className="hidden sm:flex relative h-9 w-9 items-center justify-center rounded-full border border-gold/35 bg-[#0D0B09]/45 text-ivory/90 transition-colors hover:border-gold hover:text-champagne"
                 aria-label={`Wishlist (${wishlistIds.length} items)`}
               >
                 <Heart className="h-4 w-4" />
                 {wishlistIds.length > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-charcoal">
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-[#0D0B09]">
                     {wishlistIds.length}
                   </span>
                 )}
@@ -361,7 +361,7 @@ export function Navbar() {
 
               <Link
                 href="/account"
-                className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full border border-gold/25 bg-white/5 text-ivory/90 transition-colors hover:border-gold hover:text-gold-light"
+                className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full border border-gold/35 bg-[#0D0B09]/45 text-ivory/90 transition-colors hover:border-gold hover:text-champagne"
                 aria-label="Customer account"
               >
                 <User className="h-4 w-4" />
@@ -370,12 +370,12 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={openDrawer}
-                className="relative inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-1.5 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-light px-2.5 sm:px-3.5 text-xs font-bold text-charcoal shadow-md transition-transform hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
+                className="relative inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-1.5 rounded-full bg-gradient-to-r from-[#E6C86E] via-[#D4AF37] to-[#C89D28] px-3 sm:px-4 text-xs font-bold text-[#0D0B09] shadow-[0_6px_18px_-4px_rgba(212,175,55,0.5)] transition-transform hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
                 aria-label={`Shopping bag (${itemCount} items)`}
               >
                 <ShoppingBag className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Bag</span>
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-forest px-1 text-[10px] font-bold text-ivory">
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0D0B09] px-1 text-[10px] font-bold text-champagne">
                   {itemCount}
                 </span>
               </button>

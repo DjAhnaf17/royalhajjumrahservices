@@ -35,9 +35,9 @@ const PILLARS = [
   },
   {
     icon: ShieldCheck,
-    title: "Encrypted Razorpay Checkout",
+    title: "Pay on Delivery",
     description:
-      "Pay securely via UPI, cards, NetBanking, or Pay on Delivery with server-verified pricing.",
+      "Review your total at checkout and pay in full when your order arrives.",
   },
   {
     icon: Gift,

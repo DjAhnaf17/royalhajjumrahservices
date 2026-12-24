@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { siteConfig } from "@/config/site";
+import { IslamicMotifGlyph } from "@/components/animations/royal-motion";
 
 export function AnnouncementBar() {
   const messages = siteConfig.announcementMessages;
@@ -20,31 +21,48 @@ export function AnnouncementBar() {
 
   return (
     <div
-      className="relative z-40 bg-forest text-ivory/95 border-b border-gold/25"
+      className="relative z-40 h-9 border-y border-gold/30 bg-[#0D0B09] text-gold"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       role="region"
       aria-label="Announcements"
     >
-      <div className="mx-auto flex min-h-9 max-w-7xl items-center justify-center px-3 py-1.5 text-[11px] leading-tight tracking-wide sm:px-4 sm:text-[13px]">
-        <div className="relative flex w-full max-w-2xl items-center justify-center overflow-hidden text-center">
+      {/* Subtle geometric edge filigree lines */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-gold/10 via-gold/50 to-gold/10"
+      />
+      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-center gap-3 px-3 text-[11px] font-medium tracking-[0.04em] sm:gap-5 sm:px-6 sm:text-[12.5px]">
+        <span
+          aria-hidden="true"
+          className="hidden h-px w-16 bg-gradient-to-r from-transparent to-gold/55 md:block lg:w-32"
+        />
+        <IslamicMotifGlyph className="hidden sm:block opacity-90" />
+
+        <div className="relative flex max-w-xl items-center justify-center overflow-hidden text-center">
           {prefersReducedMotion ? (
-            <span className="font-medium">{messages[index]}</span>
+            <span className="text-champagne">{messages[index]}</span>
           ) : (
             <AnimatePresence mode="wait">
               <motion.span
                 key={index}
-                initial={{ opacity: 0, y: 6 }}
+                initial={{ opacity: 0, y: 5 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.35, ease: "easeOut" }}
-                className="font-medium"
+                exit={{ opacity: 0, y: -5 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className="text-champagne"
               >
                 {messages[index]}
               </motion.span>
             </AnimatePresence>
           )}
         </div>
+
+        <IslamicMotifGlyph className="hidden sm:block opacity-90" />
+        <span
+          aria-hidden="true"
+          className="hidden h-px w-16 bg-gradient-to-l from-transparent to-gold/55 md:block lg:w-32"
+        />
       </div>
     </div>
   );

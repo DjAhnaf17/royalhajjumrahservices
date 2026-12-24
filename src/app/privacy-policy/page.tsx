@@ -24,9 +24,7 @@ export default function PrivacyPolicyPage() {
             to fulfill your request.
           </p>
           <p>
-            <strong>Payment Security:</strong> Online card and UPI payments are
-            processed directly through Razorpay&apos;s encrypted checkout. We do
-            not store card numbers or banking PINs on our servers.
+            <strong>Payments</strong> are collected on delivery. We do not collect card numbers or banking PINs at checkout.
           </p>
           <p>
             <strong>Data Protection &amp; Contact:</strong> Customer records are

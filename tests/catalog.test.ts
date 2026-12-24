@@ -5,7 +5,6 @@ vi.mock("next/cache", () => ({
   unstable_cache: <T>(fn: T) => fn,
   revalidateTag: () => {},
 }));
-import crypto from "crypto";
 import { getProductCategories, getProducts, getTravelPackages } from "@/services/catalog.service";
 import { SAMPLE_CATEGORIES, SAMPLE_PRODUCTS } from "@/lib/sample-data";
 
@@ -44,23 +43,5 @@ describe("Catalog & Travel Service Layer", () => {
       expect(pkg.madinahHotel.length).toBeGreaterThan(2);
       expect(pkg.features.length).toBeGreaterThan(0);
     }
-  });
-
-  it("verifies Razorpay HMAC-SHA256 signature deterministically", () => {
-    const secret = "test_secret_123";
-    const orderId = "order_test_001";
-    const paymentId = "pay_test_001";
-    const expected = crypto
-      .createHmac("sha256", secret)
-      .update(`${orderId}|${paymentId}`)
-      .digest("hex");
-
-    expect(expected).toHaveLength(64);
-    expect(
-      crypto.timingSafeEqual(
-        Buffer.from(expected, "utf8"),
-        Buffer.from(expected, "utf8")
-      )
-    ).toBe(true);
   });
 });

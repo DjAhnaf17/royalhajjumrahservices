@@ -37,7 +37,7 @@ enum PaymentStatus {
 }
 
 enum PaymentProvider {
-  RAZORPAY
+  RAZORPAY // Historical payment records only
   STRIPE
   COD
 }
@@ -385,7 +385,7 @@ model OrderItem {
 model Payment {
   id                String          @id @default(uuid())
   orderId           String          @map("order_id")
-  provider          PaymentProvider @default(RAZORPAY)
+  provider          PaymentProvider @default(COD)
   providerOrderId   String?         @unique @map("provider_order_id")
   providerPaymentId String?         @unique @map("provider_payment_id")
   providerSignature String?         @map("provider_signature")

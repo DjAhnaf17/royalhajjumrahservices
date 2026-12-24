@@ -14,12 +14,24 @@ const FLOATING_MOTES = [
   { id: 8, x: "62%", y: "86%", size: 5, delay: 0.4, duration: 3.5 },
 ];
 
+const PRELOADER_SESSION_KEY = "rhu_preloader_seen_v1";
+
 export function RoyalPreloader() {
   const [visible, setVisible] = React.useState(true);
   const [exiting, setExiting] = React.useState(false);
   const shouldReduceMotion = useReducedMotion();
 
   React.useEffect(() => {
+    try {
+      if (sessionStorage.getItem(PRELOADER_SESSION_KEY) === "1") {
+        const skipTimer = window.setTimeout(() => setVisible(false), 0);
+        return () => window.clearTimeout(skipTimer);
+      }
+      sessionStorage.setItem(PRELOADER_SESSION_KEY, "1");
+    } catch {
+      // Ignore storage access errors in private browsing modes
+    }
+
     const exitDelay = shouldReduceMotion ? 450 : 1950;
     const hideDelay = shouldReduceMotion ? 750 : 2800;
 
@@ -48,24 +60,24 @@ export function RoyalPreloader() {
           animate={{ opacity: exiting ? 0 : 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          className={`fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#06271d] text-ivory select-none ${
+          className={`fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#0D0B09] text-ivory select-none ${
             exiting ? "pointer-events-none" : "pointer-events-auto"
           }`}
           aria-live="polite"
           aria-label="Loading Royal Hajj and Umrah Store"
         >
-          {/* Split Emerald Royal Curtains */}
+          {/* Split Obsidian & Espresso Royal Curtains */}
           <motion.div
             initial={{ x: "0%" }}
             animate={{ x: exiting ? "-102%" : "0%" }}
             transition={{ duration: 0.78, ease: [0.76, 0, 0.24, 1] }}
-            className="pointer-events-none absolute inset-y-0 left-0 w-1/2 border-r border-gold/25 bg-gradient-to-br from-[#06281e] via-[#0B3D2E] to-[#041f17]"
+            className="pointer-events-none absolute inset-y-0 left-0 w-1/2 border-r border-gold/25 bg-gradient-to-br from-[#1A120D] via-[#241A13] to-[#0D0B09]"
           />
           <motion.div
             initial={{ x: "0%" }}
             animate={{ x: exiting ? "102%" : "0%" }}
             transition={{ duration: 0.78, ease: [0.76, 0, 0.24, 1] }}
-            className="pointer-events-none absolute inset-y-0 right-0 w-1/2 border-l border-gold/25 bg-gradient-to-bl from-[#06281e] via-[#0B3D2E] to-[#041f17]"
+            className="pointer-events-none absolute inset-y-0 right-0 w-1/2 border-l border-gold/25 bg-gradient-to-bl from-[#1A120D] via-[#241A13] to-[#0D0B09]"
           />
 
           {/* Subtle Radial Ambient Gold Aura */}
@@ -145,25 +157,25 @@ export function RoyalPreloader() {
               >
                 <defs>
                   <linearGradient id="preloader-gold-band" x1="50" y1="74" x2="122" y2="96" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#B88E44" />
-                    <stop offset="50%" stopColor="#F0D79A" />
-                    <stop offset="100%" stopColor="#C6A15B" />
+                    <stop offset="0%" stopColor="#9E7C22" />
+                    <stop offset="50%" stopColor="#F3E3B6" />
+                    <stop offset="100%" stopColor="#D4AF37" />
                   </linearGradient>
                   <linearGradient id="preloader-green-dome" x1="196" y1="44" x2="248" y2="86" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#10B981" />
-                    <stop offset="55%" stopColor="#059669" />
-                    <stop offset="100%" stopColor="#065F46" />
+                    <stop offset="0%" stopColor="#F3E3B6" />
+                    <stop offset="50%" stopColor="#D4AF37" />
+                    <stop offset="100%" stopColor="#8F6B1E" />
                   </linearGradient>
                   <linearGradient id="preloader-arch-glow" x1="160" y1="8" x2="160" y2="128" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#DEC185" stopOpacity="0.65" />
-                    <stop offset="100%" stopColor="#C6A15B" stopOpacity="0.18" />
+                    <stop offset="0%" stopColor="#F3E3B6" stopOpacity="0.72" />
+                    <stop offset="100%" stopColor="#D4AF37" stopOpacity="0.18" />
                   </linearGradient>
                   <linearGradient id="preloader-horizon" x1="18" y1="126" x2="302" y2="126" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#C6A15B" stopOpacity="0" />
-                    <stop offset="20%" stopColor="#DEC185" stopOpacity="0.85" />
-                    <stop offset="50%" stopColor="#FAF8F1" stopOpacity="0.9" />
-                    <stop offset="80%" stopColor="#DEC185" stopOpacity="0.85" />
-                    <stop offset="100%" stopColor="#C6A15B" stopOpacity="0" />
+                    <stop offset="0%" stopColor="#D4AF37" stopOpacity="0" />
+                    <stop offset="20%" stopColor="#F3E3B6" stopOpacity="0.88" />
+                    <stop offset="50%" stopColor="#F5EFE6" stopOpacity="0.95" />
+                    <stop offset="80%" stopColor="#F3E3B6" stopOpacity="0.88" />
+                    <stop offset="100%" stopColor="#D4AF37" stopOpacity="0" />
                   </linearGradient>
                 </defs>
 
@@ -178,7 +190,7 @@ export function RoyalPreloader() {
                 />
                 <motion.path
                   d="M 162.4 16.5 a 6.5 6.5 0 1 0 4.8 10.8 a 5.4 5.4 0 1 1 -4.8 -10.8 Z"
-                  fill="#DEC185"
+                  fill="#F3E3B6"
                   initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.6 }}
                   animate={{ opacity: 0.95, scale: 1 }}
                   transition={{ duration: 0.7, delay: 0.25 }}
@@ -193,20 +205,20 @@ export function RoyalPreloader() {
                   {/* Subtle Masjid al-Haram Twin Minarets & Colonnade Backdrop */}
                   <path
                     d="M36 124V72l3-9 3 9v52M130 124V72l3-9 3 9v52"
-                    stroke="#C6A15B"
+                    stroke="#D4AF37"
                     strokeWidth="1"
                     strokeOpacity="0.5"
                   />
                   <path
                     d="M39 58v5M133 58v5M37 74h4M131 74h4M37 88h4M131 88h4"
-                    stroke="#DEC185"
+                    stroke="#F3E3B6"
                     strokeWidth="0.9"
                     strokeOpacity="0.6"
                     strokeLinecap="round"
                   />
                   <path
                     d="M42 124V111c0-5 5-5 5 0v13M125 124V111c0-5 5-5 5 0v13"
-                    stroke="#C6A15B"
+                    stroke="#D4AF37"
                     strokeWidth="0.9"
                     strokeOpacity="0.45"
                   />
@@ -227,7 +239,7 @@ export function RoyalPreloader() {
                   />
                   <path
                     d="M86 54L117 67.5V106.5L86 120L55 106.5V67.5Z"
-                    stroke="#C6A15B"
+                    stroke="#D4AF37"
                     strokeWidth="1.2"
                     strokeOpacity="0.85"
                     strokeLinejoin="round"
@@ -245,7 +257,7 @@ export function RoyalPreloader() {
                   />
 
                   {/* Golden Bab al-Kaaba (Door) */}
-                  <path d="M97 98.5L107 94.2V107L97 111.4Z" fill="#DEC185" />
+                  <path d="M97 98.5L107 94.2V107L97 111.4Z" fill="#F3E3B6" />
                   <path
                     d="M99.3 100.3L104.7 97.9V105.6L99.3 108Z"
                     stroke="#6B4D18"
@@ -257,7 +269,7 @@ export function RoyalPreloader() {
                 {/* Center Vertical Divider Flourish */}
                 <motion.path
                   d="M160 44V116"
-                  stroke="#C6A15B"
+                  stroke="#D4AF37"
                   strokeWidth="0.9"
                   strokeDasharray="3 4"
                   strokeOpacity="0.45"
@@ -275,21 +287,21 @@ export function RoyalPreloader() {
                   {/* Tall Madinah Minaret on Right */}
                   <path
                     d="M271 125V58l4-13 4 13v67"
-                    fill="#0A3326"
-                    stroke="#C6A15B"
+                    fill="#1A120D"
+                    stroke="#D4AF37"
                     strokeWidth="1.1"
-                    strokeOpacity="0.85"
+                    strokeOpacity="0.88"
                   />
                   {/* Minaret Spire & Crescent */}
-                  <path d="M275 38V45" stroke="#DEC185" strokeWidth="1.2" strokeLinecap="round" />
+                  <path d="M275 38V45" stroke="#F3E3B6" strokeWidth="1.2" strokeLinecap="round" />
                   <path
                     d="M275.7 33.8a2.5 2.5 0 1 0 1.9 4.2 2 2 0 1 1-1.9-4.2Z"
-                    fill="#DEC185"
+                    fill="#F3E3B6"
                   />
                   {/* Minaret Balconies */}
                   <path
                     d="M269.5 62H280.5M269 80H281M269 98H281"
-                    stroke="#DEC185"
+                    stroke="#F3E3B6"
                     strokeWidth="1.2"
                     strokeLinecap="round"
                   />
@@ -297,33 +309,33 @@ export function RoyalPreloader() {
                   {/* Secondary Left Mosque Dome */}
                   <path
                     d="M180 88c0-9.5 6.5-15 13.5-15S207 78.5 207 88Z"
-                    fill="#08402F"
-                    stroke="#C6A15B"
+                    fill="#241A13"
+                    stroke="#D4AF37"
                     strokeWidth="1"
-                    strokeOpacity="0.65"
+                    strokeOpacity="0.72"
                   />
 
-                  {/* Iconic Green Dome of Madinah (Al-Qubbah al-Khadra), centered at x=222 */}
-                  {/* Finial & Crescent above Green Dome */}
-                  <path d="M222 35V44.5" stroke="#DEC185" strokeWidth="1.4" strokeLinecap="round" />
+                  {/* Iconic Dome of Madinah (Burnished Gold in Obsidian & Espresso Theme), centered at x=222 */}
+                  {/* Finial & Crescent above Dome */}
+                  <path d="M222 35V44.5" stroke="#F3E3B6" strokeWidth="1.4" strokeLinecap="round" />
                   <path
                     d="M223.2 28.5a3.6 3.6 0 1 0 2.7 6 2.9 2.9 0 1 1-2.7-6Z"
-                    fill="#DEC185"
+                    fill="#F3E3B6"
                   />
 
-                  {/* Green Dome Drum & Cupola */}
+                  {/* Dome Drum & Cupola */}
                   <path
                     d="M195 83.5C195 57.5 207.5 45 222 44C236.5 45 249 57.5 249 83.5Z"
                     fill="url(#preloader-green-dome)"
-                    stroke="#DEC185"
+                    stroke="#F3E3B6"
                     strokeWidth="1.35"
                   />
-                  {/* Subtle Vertical Rib Highlight on Green Dome */}
+                  {/* Subtle Vertical Rib Highlight on Dome */}
                   <path
                     d="M222 44.5C216.5 56 214.5 69 214.5 83"
-                    stroke="#A7F3D0"
+                    stroke="#FBF6EC"
                     strokeWidth="0.95"
-                    strokeOpacity="0.4"
+                    strokeOpacity="0.45"
                   />
                   <rect
                     x="193"
@@ -331,8 +343,8 @@ export function RoyalPreloader() {
                     width="58"
                     height="5"
                     rx="1"
-                    fill="#083C2C"
-                    stroke="#DEC185"
+                    fill="#241A13"
+                    stroke="#F3E3B6"
                     strokeWidth="1.1"
                   />
 
@@ -342,15 +354,15 @@ export function RoyalPreloader() {
                     y="88"
                     width="90"
                     height="37"
-                    fill="#062C20"
-                    stroke="#C6A15B"
+                    fill="#1A120D"
+                    stroke="#D4AF37"
                     strokeWidth="1.15"
-                    strokeOpacity="0.85"
+                    strokeOpacity="0.88"
                   />
                   {/* Decorative Parapet Cornice */}
                   <path
                     d="M177 93H267"
-                    stroke="#DEC185"
+                    stroke="#F3E3B6"
                     strokeWidth="0.95"
                     strokeOpacity="0.65"
                   />
@@ -359,17 +371,17 @@ export function RoyalPreloader() {
                     <path
                       key={x}
                       d={`M${x} 125V106c0-5 3.5-8.5 7-8.5s7 3.5 7 8.5v19`}
-                      fill="#041F16"
-                      stroke="#DEC185"
+                      fill="#0D0B09"
+                      stroke="#D4AF37"
                       strokeWidth="1.05"
-                      strokeOpacity="0.82"
+                      strokeOpacity="0.85"
                     />
                   ))}
                   {/* Central Sacred Chamber Arch Glow */}
                   <path
                     d="M217 125V106.5c0-4 2.3-6.8 5-6.8s5 2.8 5 6.8V125Z"
-                    fill="#DEC185"
-                    fillOpacity="0.24"
+                    fill="#F3E3B6"
+                    fillOpacity="0.22"
                   />
                 </motion.g>
 
@@ -391,7 +403,7 @@ export function RoyalPreloader() {
                   x="86"
                   y="142"
                   textAnchor="middle"
-                  fill="#DEC185"
+                  fill="#F3E3B6"
                   fillOpacity="0.88"
                   fontSize="8.5"
                   fontWeight="600"
@@ -403,7 +415,7 @@ export function RoyalPreloader() {
                   x="222"
                   y="142"
                   textAnchor="middle"
-                  fill="#DEC185"
+                  fill="#F3E3B6"
                   fillOpacity="0.88"
                   fontSize="8.5"
                   fontWeight="600"

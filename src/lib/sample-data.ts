@@ -333,7 +333,7 @@ export const SAMPLE_FAQS = [
     category: "Payments & Promos",
     question: "What payment methods and promo codes are supported at checkout?",
     answer:
-      "We accept UPI, Visa, Mastercard, RuPay, NetBanking, and Pay on Delivery via Razorpay's encrypted payment gateway. You can apply UMRAH10 for 10% off or PILGRIM500 for ₹500 off orders above ₹3,000.",
+      "Pay in full when your order arrives. You can apply UMRAH10 for 10% off or PILGRIM500 for ₹500 off orders above ₹3,000.",
   },
   {
     id: "faq-5",

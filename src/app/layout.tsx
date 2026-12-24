@@ -12,6 +12,7 @@ import { BackToTopButton } from "@/components/layout/back-to-top";
 import { ArabianScrollRail } from "@/components/layout/arabian-scroll-rail";
 import { WhatsAppFab } from "@/components/layout/whatsapp-fab";
 import { RoyalPreloader } from "@/components/layout/royal-preloader";
+import { SmoothScroll } from "@/components/animations/smooth-scroll";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -65,6 +66,7 @@ export default function RootLayout({
     >
       <body className="min-h-screen flex flex-col overflow-x-hidden bg-ivory text-charcoal antialiased">
         <MotionProvider>
+          <SmoothScroll />
           <RoyalPreloader />
           <CartProvider>
             <ScrollProgressBar />
