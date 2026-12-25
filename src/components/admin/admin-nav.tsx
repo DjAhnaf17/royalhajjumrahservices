@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import { sidebarRow, sidebarIdle, sidebarIdleIcon } from "@/components/admin/sidebar-styles";
+
 interface NavItem {
   href: string;
   label: string;
@@ -99,10 +101,10 @@ export function AdminSidebarNav({ isAdmin }: { isAdmin: boolean }) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition-all",
+                    sidebarRow,
                     active
                       ? "bg-gradient-to-r from-[#D4AF37]/24 to-[#D4AF37]/8 text-[#F3E3B6] ring-1 ring-[#D4AF37]/40 shadow-[0_6px_20px_-8px_rgba(212,175,55,0.45)]"
-                      : "text-[#C9B8A3] hover:bg-white/[0.06] hover:text-[#F5EFE6]"
+                      : sidebarIdle
                   )}
                 >
                   <Icon
@@ -110,7 +112,7 @@ export function AdminSidebarNav({ isAdmin }: { isAdmin: boolean }) {
                       "h-4 w-4 shrink-0 transition-colors",
                       active
                         ? "text-[#D4AF37]"
-                        : "text-[#C9B8A3]/70 group-hover:text-[#D4AF37]"
+                        : sidebarIdleIcon
                     )}
                   />
                   <span className="truncate">{item.label}</span>
