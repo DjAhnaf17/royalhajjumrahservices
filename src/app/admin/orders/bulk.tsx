@@ -1,11 +1,15 @@
 "use client";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
 export function Bulk({ children }: { children: React.ReactNode }) {
-  const [message, set] = useState(""),
-    [busy, pending] = useState(false);
+  const [message, set] = useState("");
+  const [busy, pending] = useState(false);
   const router = useRouter();
+
   return (
     <form
       onSubmit={async (e) => {
@@ -44,18 +48,35 @@ export function Bulk({ children }: { children: React.ReactNode }) {
             saved +
               " of " +
               rows.length +
-              " updates confirmed. Review remaining orders before retrying.",
+              " updates confirmed. Review remaining orders before retrying."
           );
           router.refresh();
         }
       }}
     >
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy} className="space-y-4">
         {children}
-        <Button className="mt-4" type="submit">
-          Process selected confirmed orders
-        </Button>
-        <p role="status">{message}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E0D3C0] bg-white px-4 py-3 shadow-xs">
+          <p className="text-xs text-[#665848]">
+            Select confirmed orders above to move them into processing together.
+          </p>
+          <Button
+            type="submit"
+            size="sm"
+            className="rounded-xl bg-[#241A13] text-[#F3E3B6] ring-1 ring-[#D4AF37]/30 hover:bg-[#0D0B09]"
+          >
+            <CheckCheck className="h-4 w-4 text-[#D4AF37]" />
+            {busy ? "Processing…" : "Process selected confirmed orders"}
+          </Button>
+        </div>
+        {message && (
+          <p
+            role="status"
+            className="rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/12 px-4 py-2.5 text-xs font-semibold text-[#5C440D]"
+          >
+            {message}
+          </p>
+        )}
       </fieldset>
     </form>
   );
