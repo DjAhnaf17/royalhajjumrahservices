@@ -1,3 +1,4 @@
+import { website } from "@/lib/website";
 import React from "react";
 import {
   getProductCategories,
@@ -21,15 +22,15 @@ import { NewsletterSection } from "@/components/home/newsletter-section";
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const [products, categories, faqs] = await Promise.all([
+  const [products, categories, faqs,config] = await Promise.all([
     getProducts(),
     getProductCategories(),
-    getPublishedFaqs(),
+    getPublishedFaqs(),website(),
   ]);
 
   return (
     <>
-      <CinematicHero />
+      <CinematicHero headline={config.headline}/>
       <PrayerTimesWidget />
       <WelcomeSection />
       <ServicesSection />

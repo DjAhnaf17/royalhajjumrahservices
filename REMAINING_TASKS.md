@@ -13,7 +13,7 @@
 - [ ] Finish inventory adjustment reasons and movement history, unified admin audit history, staff management and customer notes.
 - [ ] Complete product editing, duplicate and bulk controls, secure Storage uploads, gallery management and merchandising fields.
 - [ ] Add package features, structured itinerary, flight details, inquiry assignment, follow-ups and expanded inquiry states.
-- [ ] Connect editable settings, coupon rules, homepage content, policy pages and notifications to storefront reads.
+- [ ] Finish coupon rules, media uploads, testimonials and notifications. Verify the new website editor in a signed-in browser.
 - [ ] Obtain billing identity, tax treatment, invoice numbering and return policy before generating formal invoices and enforcing time limits.
 - [ ] Expand daily and monthly analytics, customer and category breakdowns, settlement reports, report exports and alerts.
 - [ ] Verify the default build in an environment allowing local worker ports. Keep deployment and online payments deferred.

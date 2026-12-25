@@ -3,13 +3,14 @@
 import React, { useState } from "react";
 import { CheckCircle2, PackagePlus } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
-import { siteConfig } from "@/config/site";
+import { useStoreContact } from "@/components/layout/store-contact";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 export function BulkOrderForm() {
+  const siteConfig = useStoreContact();
   const [form, setForm] = useState({
     fullName: "",
     email: "",

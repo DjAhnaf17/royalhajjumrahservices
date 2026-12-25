@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { CheckCircle2, Send } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import type { TravelPackageData } from "@/types";
-import { siteConfig } from "@/config/site";
+import { useStoreContact } from "@/components/layout/store-contact";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +21,7 @@ export function BookingInquiryForm({
   defaultPackageSlug,
   defaultType = "UMRAH",
 }: BookingInquiryFormProps) {
+  const siteConfig = useStoreContact();
   const matchedPkg = packages.find((p) => p.slug === defaultPackageSlug);
 
   const [form, setForm] = useState({

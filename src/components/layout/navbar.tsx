@@ -355,9 +355,15 @@ export function Navbar() {
               >
                 <Heart className="h-4 w-4" />
                 {wishlistIds.length > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-[#0D0B09]">
+                  <motion.span
+                    key={wishlistIds.length}
+                    initial={prefersReducedMotion ? false : { scale: 0.6 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", stiffness: 520, damping: 18 }}
+                    className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-[#0D0B09]"
+                  >
                     {wishlistIds.length}
-                  </span>
+                  </motion.span>
                 )}
               </Link>
 
@@ -369,18 +375,32 @@ export function Navbar() {
                 <User className="h-4 w-4" />
               </Link>
 
-              <button
+              <motion.button
+                key={`bag-btn-${itemCount}`}
                 type="button"
                 onClick={openDrawer}
-                className="relative inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-1.5 rounded-full bg-gradient-to-r from-[#E6C86E] via-[#D4AF37] to-[#C89D28] px-3 sm:px-4 text-xs font-bold text-[#0D0B09] shadow-[0_6px_18px_-4px_rgba(212,175,55,0.5)] transition-transform hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
+                initial={
+                  prefersReducedMotion || itemCount === 0
+                    ? false
+                    : { scale: 0.92 }
+                }
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 480, damping: 18 }}
+                className="royal-btn-sheen relative inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-1.5 rounded-full bg-gradient-to-r from-[#E6C86E] via-[#D4AF37] to-[#C89D28] px-3 sm:px-4 text-xs font-bold text-[#0D0B09] shadow-[0_6px_18px_-4px_rgba(212,175,55,0.5)] transition-transform hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
                 aria-label={`Shopping bag (${itemCount} items)`}
               >
                 <ShoppingBag className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Bag</span>
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0D0B09] px-1 text-[10px] font-bold text-champagne">
+                <motion.span
+                  key={itemCount}
+                  initial={prefersReducedMotion ? false : { scale: 0.55 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 520, damping: 16 }}
+                  className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0D0B09] px-1 text-[10px] font-bold text-champagne tabular-nums"
+                >
                   {itemCount}
-                </span>
-              </button>
+                </motion.span>
+              </motion.button>
 
               <button
                 type="button"

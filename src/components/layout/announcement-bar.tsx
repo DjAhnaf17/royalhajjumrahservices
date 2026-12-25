@@ -2,11 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { siteConfig } from "@/config/site";
+
 import { IslamicMotifGlyph } from "@/components/animations/royal-motion";
 
-export function AnnouncementBar() {
-  const messages = siteConfig.announcementMessages;
+export function AnnouncementBar({messages}:{messages:string[]}) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const prefersReducedMotion = useReducedMotion();

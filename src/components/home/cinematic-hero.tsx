@@ -5,7 +5,7 @@ import Link from "next/link";
 import { preload } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowDown, ArrowRight, ShoppingBag } from "lucide-react";
-import { siteConfig } from "@/config/site";
+import { useStoreContact } from "@/components/layout/store-contact";
 import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import {
@@ -116,7 +116,8 @@ function SceneMiniIcon({ id }: { id: string }) {
   );
 }
 
-export function CinematicHero() {
+export function CinematicHero({headline}:{headline?:string}) {
+  const siteConfig = useStoreContact();
   const prefersReducedMotion = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
   const bgLayerRef = useRef<HTMLDivElement | null>(null);
@@ -179,10 +180,18 @@ export function CinematicHero() {
             <div
               key={scene.id}
               aria-hidden={!isActive}
-              className="absolute inset-0 transition-opacity duration-[1100ms] ease-out will-change-[opacity]"
+              className="absolute inset-0 overflow-hidden transition-opacity duration-[1100ms] ease-out will-change-[opacity]"
               style={{ opacity: isActive ? 1 : 0 }}
             >
-              <HeroPicture scene={scene} priority={idx === 0} />
+              <div
+                key={isActive ? `kb-${scene.id}-${activeSceneIndex}` : scene.id}
+                className={cn(
+                  "absolute inset-0",
+                  isActive && !prefersReducedMotion && "royal-ken-burns"
+                )}
+              >
+                <HeroPicture scene={scene} priority={idx === 0} />
+              </div>
             </div>
           );
         })}
@@ -233,9 +242,7 @@ export function CinematicHero() {
 
           {/* Regal Serif Headline */}
           <h1 className="gsap-hero-item royal-hero-headline font-serif text-[34px] font-bold leading-[1.08] tracking-[-0.015em] sm:text-[50px] lg:text-[60px] drop-shadow-[0_6px_26px_rgba(0,0,0,0.72)]">
-            Pilgrimage Essentials for
-            <br />
-            Makkah &amp; Madinah.
+            {headline||<>Pilgrimage Essentials for<br/>Makkah &amp; Madinah.</>}
           </h1>
 
           {/* Refined Subtitle */}
@@ -250,7 +257,7 @@ export function CinematicHero() {
               <Button
                 asChild
                 size="lg"
-                className="h-12 w-full sm:w-auto rounded-full bg-gradient-to-r from-[#E6C86E] via-[#D4AF37] to-[#C89D28] px-8 text-sm font-bold text-[#0D0B09] shadow-[0_14px_34px_-10px_rgba(212,175,55,0.55)] transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]"
+                className="royal-btn-sheen h-12 w-full sm:w-auto rounded-full bg-gradient-to-r from-[#E6C86E] via-[#D4AF37] to-[#C89D28] px-8 text-sm font-bold text-[#0D0B09] shadow-[0_14px_34px_-10px_rgba(212,175,55,0.55)] transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]"
               >
                 <Link href="/shop">
                   <ShoppingBag className="h-4 w-4" />

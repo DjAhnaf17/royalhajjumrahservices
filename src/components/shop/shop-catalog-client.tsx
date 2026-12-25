@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import type { ProductCardData } from "@/types";
 import { ProductCard } from "@/components/products/product-card";
@@ -29,6 +30,7 @@ export function ShopCatalogClient({
   initialCategory = "all",
   initialQuery = "",
 }: ShopCatalogClientProps) {
+  const prefersReduced = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc">(
@@ -125,29 +127,52 @@ export function ShopCatalogClient({
           type="button"
           onClick={() => setSelectedCategory("all")}
           className={cn(
-            "shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
+            "relative shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
             selectedCategory === "all"
-              ? "bg-emerald-deep text-ivory shadow-xs"
+              ? "text-ivory"
               : "border border-border bg-white text-charcoal hover:border-gold"
           )}
         >
-          All Categories
+          {selectedCategory === "all" && !prefersReduced && (
+            <motion.span
+              layoutId="shop-cat-pill"
+              transition={{ type: "spring", stiffness: 380, damping: 32 }}
+              className="absolute inset-0 rounded-full bg-emerald-deep shadow-xs"
+            />
+          )}
+          {selectedCategory === "all" && prefersReduced && (
+            <span className="absolute inset-0 rounded-full bg-emerald-deep shadow-xs" />
+          )}
+          <span className="relative z-10">All Categories</span>
         </button>
-        {categories.map((cat) => (
-          <button
-            key={cat.slug}
-            type="button"
-            onClick={() => setSelectedCategory(cat.slug)}
-            className={cn(
-              "shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
-              selectedCategory === cat.slug
-                ? "bg-emerald-deep text-ivory shadow-xs"
-                : "border border-border bg-white text-charcoal hover:border-gold"
-            )}
-          >
-            {cat.name}
-          </button>
-        ))}
+        {categories.map((cat) => {
+          const active = selectedCategory === cat.slug;
+          return (
+            <button
+              key={cat.slug}
+              type="button"
+              onClick={() => setSelectedCategory(cat.slug)}
+              className={cn(
+                "relative shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors cursor-pointer",
+                active
+                  ? "text-ivory"
+                  : "border border-border bg-white text-charcoal hover:border-gold"
+              )}
+            >
+              {active && !prefersReduced && (
+                <motion.span
+                  layoutId="shop-cat-pill"
+                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  className="absolute inset-0 rounded-full bg-emerald-deep shadow-xs"
+                />
+              )}
+              {active && prefersReduced && (
+                <span className="absolute inset-0 rounded-full bg-emerald-deep shadow-xs" />
+              )}
+              <span className="relative z-10">{cat.name}</span>
+            </button>
+          );
+        })}
       </div>
 
       {activeCategoryMeta?.description && (
@@ -177,15 +202,29 @@ export function ShopCatalogClient({
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
-          {filteredProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onQuickView={setQuickViewProduct}
-            />
-          ))}
-        </div>
+        <motion.div
+          layout={!prefersReduced}
+          className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4"
+        >
+          <AnimatePresence mode="popLayout">
+            {filteredProducts.map((product) => (
+              <motion.div
+                key={product.id}
+                layout={!prefersReduced}
+                initial={prefersReduced ? false : { opacity: 0, scale: 0.96, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={prefersReduced ? undefined : { opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="h-full"
+              >
+                <ProductCard
+                  product={product}
+                  onQuickView={setQuickViewProduct}
+                />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </motion.div>
       )}
 
       <QuickViewDialog

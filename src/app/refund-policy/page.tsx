@@ -1,3 +1,4 @@
+import { website } from "@/lib/website";
 import React from "react";
 import type { Metadata } from "next";
 
@@ -5,7 +6,9 @@ export const metadata: Metadata = {
   title: "Refund Policy",
 };
 
-export default function RefundPolicyPage() {
+export default async function RefundPolicyPage() {
+  const body=(await website()).policies["refund-policy"];
+  if(body)return <article className="mx-auto max-w-3xl px-5 py-16"><h1 className="font-serif text-4xl font-bold text-forest">{String(metadata.title)}</h1><p className="whitespace-pre-wrap break-words mt-6 leading-relaxed">{body}</p></article>
   return (
     <div className="bg-ivory py-14 lg:py-20">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 space-y-6">

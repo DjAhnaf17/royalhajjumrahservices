@@ -1,12 +1,15 @@
+import { website } from "@/lib/website";
 import React from "react";
 import type { Metadata } from "next";
-import { siteConfig } from "@/config/site";
+
 
 export const metadata: Metadata = {
   title: "Terms & Conditions",
 };
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const siteConfig=await website();const body=siteConfig.policies["terms"];
+  if(body)return <article className="mx-auto max-w-3xl px-5 py-16"><h1 className="font-serif text-4xl font-bold text-forest">{String(metadata.title)}</h1><p className="whitespace-pre-wrap break-words mt-6 leading-relaxed">{body}</p></article>
   return (
     <div className="bg-ivory py-14 lg:py-20">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 space-y-6">

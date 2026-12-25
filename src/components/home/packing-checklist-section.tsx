@@ -1,12 +1,16 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { Check, CheckSquare, ShoppingBag, Square } from "lucide-react";
 import type { ProductCardData } from "@/types";
 import { useCart } from "@/components/layout/cart-provider";
 import { formatCurrency } from "@/lib/utils";
 import { RevealOnScroll } from "@/components/animations/motion-primitives";
+import {
+  AnimatedCurrency,
+  AnimatedNumber,
+} from "@/components/animations/royal-motion";
 import { Button } from "@/components/ui/button";
 
 interface PackingChecklistSectionProps {
@@ -16,6 +20,7 @@ interface PackingChecklistSectionProps {
 export function PackingChecklistSection({
   products,
 }: PackingChecklistSectionProps) {
+  const prefersReduced = useReducedMotion();
   const { addManyItems, currency } = useCart();
 
   // Select 6 core essentials for interactive packing readiness
@@ -85,15 +90,15 @@ export function PackingChecklistSection({
                   <span>Packing Readiness</span>
                   <span>
                     {alreadyPackedIds.length} / {checklistProducts.length} Packed (
-                    {readinessPercent}%)
+                    <AnimatedNumber value={readinessPercent} />%)
                   </span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-beige-soft">
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-beige-soft">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${readinessPercent}%` }}
                     transition={{ type: "spring", stiffness: 260, damping: 28 }}
-                    className="h-full rounded-full bg-emerald-deep"
+                    className="h-full rounded-full bg-gradient-to-r from-[#241A13] via-[#9E7C22] to-[#D4AF37]"
                   />
                 </div>
               </div>
@@ -103,14 +108,16 @@ export function PackingChecklistSection({
                   <span className="text-ivory/80">
                     Missing Items ({missingProducts.length})
                   </span>
-                  <span className="font-serif text-xl font-bold text-gold-light">
-                    {formatCurrency(missingTotal, currency)}
-                  </span>
+                  <AnimatedCurrency
+                    value={missingTotal}
+                    currency={currency}
+                    className="font-serif text-xl font-bold text-gold-light"
+                  />
                 </div>
                 <Button
                   type="button"
                   variant="gold"
-                  className="w-full"
+                  className="royal-btn-sheen w-full"
                   disabled={missingProducts.length === 0}
                   onClick={handleAddMissing}
                 >
@@ -140,13 +147,19 @@ export function PackingChecklistSection({
                         : "border-border bg-ivory/40 hover:border-gold"
                     }`}
                   >
-                    <span className="mt-0.5 text-emerald-deep shrink-0">
+                    <motion.span
+                      key={packed ? "packed" : "open"}
+                      initial={prefersReduced ? false : { scale: 0.72 }}
+                      animate={{ scale: 1 }}
+                      transition={{ type: "spring", stiffness: 480, damping: 20 }}
+                      className="mt-0.5 text-emerald-deep shrink-0"
+                    >
                       {packed ? (
                         <CheckSquare className="h-5 w-5" />
                       ) : (
                         <Square className="h-5 w-5 text-muted-foreground" />
                       )}
-                    </span>
+                    </motion.span>
                     <div className="flex-1 min-w-0">
                       <div
                         className={`text-sm font-semibold ${

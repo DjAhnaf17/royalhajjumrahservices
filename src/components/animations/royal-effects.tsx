@@ -1,11 +1,13 @@
 "use client";
 
-import React from "react";
-import { motion, useReducedMotion } from "motion/react";
+import React, { useEffect, useRef } from "react";
+import { motion, useInView, useReducedMotion } from "motion/react";
+import { animate, createScope, stagger, svg } from "animejs";
 import { cn } from "@/lib/utils";
 
 /**
  * Refined 8-pointed Islamic Khatam geometric star & warm gold filigree divider.
+ * Self-draws cleanly via Anime.js v5 once scrolled into view.
  */
 export function ArabesqueDivider({
   dark = false,
@@ -14,14 +16,42 @@ export function ArabesqueDivider({
   dark?: boolean;
   className?: string;
 }) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const prefersReduced = useReducedMotion();
+  const isInView = useInView(rootRef, { once: true, amount: "some" });
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || !isInView || prefersReduced) return;
+
+    const scope = createScope({ root }).add(() => {
+      const drawables = svg.createDrawable(".arabesque-stroke");
+      animate(drawables, {
+        draw: ["0 0", "0 1"],
+        duration: 850,
+        delay: stagger(120),
+        ease: "outExpo",
+      });
+      animate(".arabesque-hairline", {
+        scaleX: [0, 1],
+        duration: 720,
+        delay: 140,
+        ease: "outExpo",
+      });
+    });
+
+    return () => scope.revert();
+  }, [isInView, prefersReduced]);
+
   return (
     <div
+      ref={rootRef}
       aria-hidden="true"
       className={cn("flex items-center justify-center gap-4 py-2", className)}
     >
       <div
         className={cn(
-          "h-px flex-1 max-w-28 bg-gradient-to-r from-transparent",
+          "arabesque-hairline h-px flex-1 max-w-28 origin-right bg-gradient-to-r from-transparent will-change-transform",
           dark ? "to-gold/50" : "to-gold/45"
         )}
       />
@@ -32,6 +62,7 @@ export function ArabesqueDivider({
         xmlns="http://www.w3.org/2000/svg"
       >
         <rect
+          className="arabesque-stroke"
           x="8.5"
           y="8.5"
           width="19"
@@ -40,6 +71,7 @@ export function ArabesqueDivider({
           strokeWidth="1.2"
         />
         <rect
+          className="arabesque-stroke"
           x="8.5"
           y="8.5"
           width="19"
@@ -52,7 +84,7 @@ export function ArabesqueDivider({
       </svg>
       <div
         className={cn(
-          "h-px flex-1 max-w-28 bg-gradient-to-l from-transparent",
+          "arabesque-hairline h-px flex-1 max-w-28 origin-left bg-gradient-to-l from-transparent will-change-transform",
           dark ? "to-gold/50" : "to-gold/45"
         )}
       />
@@ -62,6 +94,7 @@ export function ArabesqueDivider({
 
 /**
  * Ambient floating warm-gold light motes for dark Royal Arabian backdrops.
+ * Automatically pauses animations when scrolled out of view.
  */
 const MOTES = [
   { left: "12%", top: "24%", size: 4, delay: 0, dur: 9 },
@@ -74,34 +107,50 @@ const MOTES = [
 
 export function AmbientGoldenMotes({ className }: { className?: string }) {
   const prefersReducedMotion = useReducedMotion();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const isInView = useInView(rootRef, { amount: 0 });
+
   if (prefersReducedMotion) return null;
 
   return (
     <div
+      ref={rootRef}
       aria-hidden="true"
-      className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}
+      className={cn(
+        "pointer-events-none absolute inset-0 overflow-hidden",
+        className
+      )}
     >
       {MOTES.map((mote, i) => (
         <motion.span
           key={i}
-          className="absolute rounded-full bg-gold-light/55 blur-[0.5px]"
+          className="absolute rounded-full bg-gold-light/55 will-change-transform"
           style={{
             left: mote.left,
             top: mote.top,
             width: mote.size,
             height: mote.size,
+            boxShadow: "0 0 8px rgba(243, 227, 182, 0.45)",
           }}
-          animate={{
-            y: [-10, 14, -10],
-            opacity: [0.2, 0.75, 0.2],
-            scale: [0.9, 1.25, 0.9],
-          }}
-          transition={{
-            duration: mote.dur,
-            delay: mote.delay,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
+          animate={
+            isInView
+              ? {
+                  y: [-10, 14, -10],
+                  opacity: [0.2, 0.72, 0.2],
+                  scale: [0.9, 1.22, 0.9],
+                }
+              : { y: 0, opacity: 0.25, scale: 1 }
+          }
+          transition={
+            isInView
+              ? {
+                  duration: mote.dur,
+                  delay: mote.delay,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }
+              : { duration: 0.2 }
+          }
         />
       ))}
     </div>
@@ -128,7 +177,6 @@ export function RoyalGlassCard({
         className
       )}
     >
-      {/* Subtle Arabian corner gold brackets */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute left-3 top-3 h-3 w-3 border-l border-t border-gold/55 rounded-tl-md"

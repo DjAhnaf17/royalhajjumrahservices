@@ -1,5 +1,5 @@
 import { Resend } from "resend";
-import { siteConfig } from "@/config/site";
+import {website} from "@/lib/website";
 
 function getResendClient(): Resend | null {
   const key = process.env.RESEND_API_KEY;
@@ -21,6 +21,7 @@ export async function sendBookingInquiryConfirmation(params: {
     return { sent: false, reason: "Resend API key not configured" };
   }
 
+  const siteConfig=await website();
   const from =
     process.env.RESEND_FROM_EMAIL ||
     `${siteConfig.name} <noreply@royalhajjumrah.com>`;

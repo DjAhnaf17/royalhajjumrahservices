@@ -1,12 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, BookOpen, CheckCircle2, Compass } from "lucide-react";
 import { RevealOnScroll } from "@/components/animations/motion-primitives";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 const JOURNEY_STEPS = [
   {
@@ -101,10 +107,57 @@ const JOURNEY_STEPS = [
 export function PilgrimageJourneySection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const spineRef = useRef<HTMLDivElement | null>(null);
   const active = JOURNEY_STEPS[activeIndex];
 
+  useEffect(() => {
+    const section = sectionRef.current;
+    const spine = spineRef.current;
+    if (!section || !spine || prefersReducedMotion) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        spine,
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            start: "top 75%",
+            end: "center 55%",
+            scrub: 0.5,
+          },
+        }
+      );
+
+      gsap.fromTo(
+        ".journey-node",
+        { scale: 0.65, opacity: 0.4 },
+        {
+          scale: 1,
+          opacity: 1,
+          stagger: 0.1,
+          duration: 0.45,
+          ease: "back.out(1.7)",
+          scrollTrigger: {
+            trigger: section,
+            start: "top 72%",
+            once: true,
+          },
+        }
+      );
+    }, section);
+
+    return () => ctx.revert();
+  }, [prefersReducedMotion]);
+
   return (
-    <section className="bg-white py-20 lg:py-28 border-t border-border/70">
+    <section
+      ref={sectionRef}
+      className="bg-white py-20 lg:py-28 border-t border-border/70"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <RevealOnScroll className="mx-auto max-w-2xl text-center lg:mx-0 lg:text-left">
           <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-dark">
@@ -119,9 +172,39 @@ export function PilgrimageJourneySection() {
           </p>
         </RevealOnScroll>
 
+        {/* Scroll-linked Gold Journey Timeline Spine (Desktop) */}
+        <div
+          aria-hidden="true"
+          className="relative mt-10 hidden lg:grid grid-cols-5 items-center"
+        >
+          <div className="absolute left-[10%] right-[10%] top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-border/80" />
+          <div
+            ref={spineRef}
+            className="absolute left-[10%] right-[10%] top-1/2 h-[2px] -translate-y-1/2 origin-left rounded-full bg-gradient-to-r from-[#9E7C22] via-[#D4AF37] to-[#F3E3B6] will-change-transform"
+            style={{ transform: prefersReducedMotion ? "scaleX(1)" : "scaleX(0)" }}
+          />
+          {JOURNEY_STEPS.map((item, idx) => {
+            const passed = idx <= activeIndex;
+            return (
+              <div key={item.step} className="relative z-10 flex justify-center">
+                <span
+                  className={cn(
+                    "journey-node flex h-7 w-7 items-center justify-center rounded-full border-2 font-mono text-[10px] font-bold transition-colors duration-300",
+                    passed
+                      ? "border-[#D4AF37] bg-[#241A13] text-[#F3E3B6] shadow-[0_0_14px_rgba(212,175,55,0.45)]"
+                      : "border-border bg-white text-muted-foreground"
+                  )}
+                >
+                  {idx + 1}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
         {/* Stepper Bar */}
         <div
-          className="mt-8 sm:mt-10 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"
+          className="mt-8 lg:mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"
           role="tablist"
           aria-label="Pilgrimage steps"
         >
@@ -136,26 +219,36 @@ export function PilgrimageJourneySection() {
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
                 onClick={() => setActiveIndex(idx)}
                 className={cn(
-                  "relative flex flex-col items-start rounded-2xl border p-3.5 sm:p-4 text-left transition-colors cursor-pointer last:col-span-2 sm:last:col-span-1",
+                  "relative flex flex-col items-start overflow-hidden rounded-2xl border p-3.5 sm:p-4 text-left transition-colors cursor-pointer last:col-span-2 sm:last:col-span-1",
                   selected
-                    ? "border-emerald-deep bg-emerald-deep text-ivory shadow-md"
+                    ? "border-[#D4AF37]/60 text-ivory shadow-md"
                     : "border-border bg-ivory/70 text-forest hover:border-gold hover:bg-white"
                 )}
               >
+                {selected && !prefersReducedMotion && (
+                  <motion.span
+                    layoutId="journey-active-card"
+                    transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                    className="absolute inset-0 -z-0 bg-gradient-to-br from-[#241A13] to-[#0D0B09]"
+                  />
+                )}
+                {selected && prefersReducedMotion && (
+                  <span className="absolute inset-0 -z-0 bg-emerald-deep" />
+                )}
                 <span
                   className={cn(
-                    "font-mono text-xs font-bold",
+                    "relative z-10 font-mono text-xs font-bold",
                     selected ? "text-gold-light" : "text-gold-dark"
                   )}
                 >
                   STEP {item.step}
                 </span>
-                <span className="mt-1 font-serif text-base font-semibold">
+                <span className="relative z-10 mt-1 font-serif text-base font-semibold">
                   {item.title}
                 </span>
                 <span
                   className={cn(
-                    "mt-0.5 text-[11px] line-clamp-1",
+                    "relative z-10 mt-0.5 text-[11px] line-clamp-1",
                     selected ? "text-ivory/80" : "text-muted-foreground"
                   )}
                 >

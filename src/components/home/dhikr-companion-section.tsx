@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion } from "motion/react";
-import { Moon, RotateCcw } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Moon, RotateCcw, Sparkles } from "lucide-react";
 import {
   AmbientGoldenMotes,
   ArabesqueDivider,
@@ -53,9 +53,29 @@ const DHIKR_PRESETS = [
 const STORAGE_KEY = "rhu_tasbeeh_count_v1";
 
 export function DhikrCompanionSection() {
+  const prefersReduced = useReducedMotion();
   const [selectedId, setSelectedId] = useState(DHIKR_PRESETS[0].id);
   const [count, setCount] = useState(0);
   const [target, setTarget] = useState<33 | 99>(33);
+  const [rippleKey, setRippleKey] = useState(0);
+  const [milestoneBanner, setMilestoneBanner] = useState(false);
+
+  const handleTap = () => {
+    setCount((prev) => {
+      const next = prev + 1;
+      if (next % target === 0) {
+        setMilestoneBanner(true);
+        window.setTimeout(() => setMilestoneBanner(false), 2200);
+        if (typeof navigator !== "undefined" && navigator.vibrate) {
+          navigator.vibrate([16, 40, 16]);
+        }
+      } else if (typeof navigator !== "undefined" && navigator.vibrate) {
+        navigator.vibrate(10);
+      }
+      return next;
+    });
+    setRippleKey((k) => k + 1);
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -168,11 +188,25 @@ export function DhikrCompanionSection() {
             <RoyalGlassCard dark className="w-full max-w-sm p-6 sm:p-8 flex flex-col items-center space-y-5 sm:space-y-6">
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.93 }}
-                onClick={() => setCount((c) => c + 1)}
+                whileTap={prefersReduced ? undefined : { scale: 0.93 }}
+                onClick={handleTap}
                 aria-label={`Increment ${active.label} tasbeeh count`}
                 className="group relative flex h-40 w-40 sm:h-44 sm:w-44 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-gold cursor-pointer"
               >
+                {/* Expanding golden tap ripple */}
+                {rippleKey > 0 && !prefersReduced && (
+                  <span
+                    key={rippleKey}
+                    aria-hidden="true"
+                    className={cn(
+                      "tasbeeh-ripple-ring pointer-events-none absolute inset-2 rounded-full border-2",
+                      milestoneBanner
+                        ? "border-champagne shadow-[0_0_24px_rgba(243,227,182,0.8)]"
+                        : "border-gold/75"
+                    )}
+                  />
+                )}
+
                 <svg className="h-full w-full -rotate-90" viewBox="0 0 132 132">
                   <circle
                     cx="66"
@@ -186,7 +220,7 @@ export function DhikrCompanionSection() {
                     cx="66"
                     cy="66"
                     r="58"
-                    stroke="#D4AF37"
+                    stroke={milestoneBanner ? "#F3E3B6" : "#D4AF37"}
                     strokeWidth="6"
                     strokeLinecap="round"
                     fill="none"
@@ -196,12 +230,19 @@ export function DhikrCompanionSection() {
                   />
                 </svg>
 
-                <div className="absolute inset-4 flex flex-col items-center justify-center rounded-full border border-gold/30 bg-forest/80 shadow-inner group-hover:border-gold/70 transition-colors">
+                <div
+                  className={cn(
+                    "absolute inset-4 flex flex-col items-center justify-center rounded-full border bg-forest/80 shadow-inner transition-colors",
+                    milestoneBanner
+                      ? "border-champagne shadow-[0_0_28px_-4px_rgba(243,227,182,0.55)]"
+                      : "border-gold/30 group-hover:border-gold/70"
+                  )}
+                >
                   <motion.span
                     key={count}
-                    initial={{ scale: 0.85, opacity: 0.7 }}
+                    initial={prefersReduced ? false : { scale: 0.82, opacity: 0.65 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 450, damping: 22 }}
+                    transition={{ type: "spring", stiffness: 460, damping: 20 }}
                     className="font-serif text-4xl font-bold text-gold-light"
                   >
                     {count}
@@ -211,6 +252,20 @@ export function DhikrCompanionSection() {
                   </span>
                 </div>
               </motion.button>
+
+              <AnimatePresence>
+                {milestoneBanner && (
+                  <motion.div
+                    initial={prefersReduced ? false : { opacity: 0, y: 6, scale: 0.94 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={prefersReduced ? undefined : { opacity: 0, y: -4 }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-gold/50 bg-gold/18 px-3 py-1 text-[11px] font-semibold text-champagne"
+                  >
+                    <Sparkles className="h-3 w-3 text-gold" />
+                    MashaAllah · {target}-bead cycle complete
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               <div className="flex w-full items-center justify-between border-t border-ivory/15 pt-4 text-xs">
                 <span className="text-ivory/75">

@@ -119,12 +119,6 @@ export function AdminDashboardClient({
     stockQuantity: "0",
   });
 
-  const [heroForm, setHeroForm] = useState({
-    makkahVideoUrl: "/videos/mekkah.mp4",
-    madinahVideoUrl: "/videos/medinah.mp4",
-    headline: "Your Sacred Journey Begins Here.",
-  });
-
   const router = useRouter();
   const [productQuery, setProductQuery] = useState("");
   const [stockFilter, setStockFilter] = useState<
@@ -194,28 +188,6 @@ export function AdminDashboardClient({
     }
   };
 
-  const handleSaveHeroContent = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFeedback(null);
-    const res = await fetch("/api/admin/content", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        key: "hero_media",
-        section: "hero",
-        title: heroForm.headline,
-        metadata: {
-          makkahVideoUrl: heroForm.makkahVideoUrl,
-          madinahVideoUrl: heroForm.madinahVideoUrl,
-        },
-      }),
-    });
-    notify(
-      res.ok ? "Hero media settings saved." : "Unable to update hero settings.",
-      res.ok ? "ok" : "error"
-    );
-  };
-
   const navItems = [
     { id: "overview", label: "Overview", icon: BarChart3 },
     { id: "products", label: "Products", icon: Package },
@@ -280,6 +252,7 @@ export function AdminDashboardClient({
       {/* Segmented Tab Bar */}
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E0D3C0] bg-white/80 p-1.5 shadow-sm backdrop-blur-sm">
         {navItems.map((item) => {
+          if (item.id === "content")return isAdmin?<Link key={item.id} className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium hover:bg-[#EFE7DA]" href="/admin/website"><FileText className="h-4 w-4 text-[#9E7C22]"/>Website settings</Link>:null;
           if (item.id === "orders") {
             return (
               <Link
@@ -766,64 +739,6 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* CMS & HERO VIDEOS */}
-      {tab === "content" && (
-        <form
-          onSubmit={handleSaveHeroContent}
-          className="max-w-2xl rounded-2xl border border-[#E0D3C0] bg-white p-6 shadow-xs space-y-5"
-        >
-          <div className="border-b border-[#EFE7DA] pb-3">
-            <h2 className="font-serif text-xl font-bold text-[#0D0B09]">
-              Homepage Hero &amp; Media Sources
-            </h2>
-            <p className="mt-0.5 text-xs text-[#665848]">
-              Update CMS headline metadata and optional video stream paths.
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-[#241A13]">
-              Hero Headline
-            </Label>
-            <Input
-              value={heroForm.headline}
-              onChange={(e) =>
-                setHeroForm({ ...heroForm, headline: e.target.value })
-              }
-              className="h-10 rounded-xl bg-[#FBF8F3]"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-[#241A13]">
-              Makkah Video URL (MP4 / WebM / Supabase Storage)
-            </Label>
-            <Input
-              value={heroForm.makkahVideoUrl}
-              onChange={(e) =>
-                setHeroForm({ ...heroForm, makkahVideoUrl: e.target.value })
-              }
-              className="h-10 rounded-xl bg-[#FBF8F3] font-mono text-xs"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-[#241A13]">
-              Madinah Video URL (MP4 / WebM / Supabase Storage)
-            </Label>
-            <Input
-              value={heroForm.madinahVideoUrl}
-              onChange={(e) =>
-                setHeroForm({ ...heroForm, madinahVideoUrl: e.target.value })
-              }
-              className="h-10 rounded-xl bg-[#FBF8F3] font-mono text-xs"
-            />
-          </div>
-          <Button
-            type="submit"
-            className="h-10 rounded-xl bg-gradient-to-r from-[#241A13] to-[#0D0B09] px-6 font-semibold text-[#F3E3B6] ring-1 ring-[#D4AF37]/30 hover:opacity-95"
-          >
-            Save Content Settings
-          </Button>
-        </form>
-      )}
     </div>
   );
 }

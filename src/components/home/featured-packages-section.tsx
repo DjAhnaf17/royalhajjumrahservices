@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { TravelPackageData } from "@/types";
 import { RevealOnScroll } from "@/components/animations/motion-primitives";
+import { CurtainReveal } from "@/components/animations/royal-motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PriceDisplay } from "@/components/ui/price-display";
@@ -48,14 +49,14 @@ export function FeaturedPackagesSection({
         <div className="mt-12 grid gap-8 lg:grid-cols-3">
           {packages.map((pkg, idx) => (
             <RevealOnScroll key={pkg.id} delay={idx * 0.08}>
-              <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-ivory/60 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-gold/50 hover:bg-white hover:shadow-xl">
-                <div className="relative h-56 w-full overflow-hidden bg-forest">
+              <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-ivory/60 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-gold/50 hover:bg-white hover:shadow-xl">
+                <CurtainReveal delay={idx * 0.06} className="relative h-56 w-full overflow-hidden bg-forest">
                   <Image
                     src={pkg.imageUrl || "/images/hero/makkah-poster.jpg"}
                     alt={pkg.name}
                     fill
                     sizes="(max-width: 1024px) 100vw, 33vw"
-                    className="object-cover"
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-forest/85 via-forest/25 to-transparent" />
                   <div className="absolute left-4 top-4 flex items-center gap-2">
@@ -79,7 +80,7 @@ export function FeaturedPackagesSection({
                       {pkg.seatsAvailable} Seats Open
                     </span>
                   </div>
-                </div>
+                </CurtainReveal>
 
                 <div className="flex flex-1 flex-col justify-between p-6 space-y-5">
                   <div className="space-y-3">

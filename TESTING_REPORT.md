@@ -12,3 +12,9 @@ For an isolated development database only, run the integration suite with the fo
 ```sh
 ROYAL_DEV_ROLLBACK=1 node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/order-flow.test.ts
 ```
+
+## Customer accounts and publishing
+
+The default suite passed 22 tests with two opt-in integration tests skipped. The separate account-website suite passed all four cases with ROYAL_DEV_ROLLBACK=1. It exercised Prisma against development PostgreSQL using mocked sessions and cache helpers. Profile updates, address ownership, default replacement, role restrictions and website settings were checked. All test writes were rolled back.
+
+Anonymous local checks returned 200 for /login, /password/request, /contact and /checkout. Both /account and /admin/website redirected to their sign-in pages. Lint, type checking and the Webpack production build passed. Recovery email delivery, browser-based sign-in and live cache refresh after publishing remain to be checked.

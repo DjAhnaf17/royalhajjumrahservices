@@ -19,9 +19,10 @@ import { useCart } from "@/components/layout/cart-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
-import { siteConfig } from "@/config/site";
+import { useStoreContact } from "@/components/layout/store-contact";
 
 export function CartDrawer() {
+  const siteConfig = useStoreContact();
   const {
     items,
     currency,

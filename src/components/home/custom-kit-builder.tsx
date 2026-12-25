@@ -7,6 +7,7 @@ import { useCart } from "@/components/layout/cart-provider";
 import { formatCurrency, cn } from "@/lib/utils";
 import { RevealOnScroll } from "@/components/animations/motion-primitives";
 import { RoyalGlassCard } from "@/components/animations/royal-effects";
+import { AnimatedCurrency } from "@/components/animations/royal-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -202,19 +203,23 @@ export function CustomKitBuilder({
               <div className="space-y-1.5 border-t border-ivory/15 pt-4 text-sm">
                 <div className="flex justify-between text-ivory/80">
                   <span>Selected Items ({chosenProducts.length})</span>
-                  <span>{formatCurrency(rawTotal, currency)}</span>
+                  <AnimatedCurrency value={rawTotal} currency={currency} />
                 </div>
                 {hasBundleSavings && (
                   <div className="flex justify-between text-xs text-gold-light">
                     <span>With Code UMRAH10 (10% off)</span>
-                    <span>-{formatCurrency(estimatedDiscount, currency)}</span>
+                    <span>
+                      -<AnimatedCurrency value={estimatedDiscount} currency={currency} />
+                    </span>
                   </div>
                 )}
                 <div className="flex justify-between pt-2 text-lg font-bold text-ivory">
                   <span>Estimated Total</span>
-                  <span className="text-gold-light">
-                    {formatCurrency(rawTotal - estimatedDiscount, currency)}
-                  </span>
+                  <AnimatedCurrency
+                    value={rawTotal - estimatedDiscount}
+                    currency={currency}
+                    className="text-gold-light"
+                  />
                 </div>
               </div>
 
@@ -222,7 +227,7 @@ export function CustomKitBuilder({
                 type="button"
                 variant="gold"
                 size="lg"
-                className="w-full"
+                className="royal-btn-sheen w-full"
                 disabled={chosenProducts.length === 0}
                 onClick={handleAddBox}
               >

@@ -50,26 +50,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    setError("");
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/account`,
-        },
-      });
-      if (oauthError) setError(oauthError.message);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Supabase Auth is not configured yet.",
-      );
-    }
-  };
-
   return (
     <div className="bg-ivory py-16 lg:py-24">
       <div className="mx-auto max-w-md px-4">
@@ -137,23 +117,7 @@ export default function LoginPage() {
               {loading ? "Signing In..." : "Sign In"}
             </Button>
           </form>
-
-          <div className="relative flex items-center justify-center">
-            <span className="border-t border-border w-full" />
-            <span className="bg-white px-3 text-xs text-muted-foreground">
-              or
-            </span>
-            <span className="border-t border-border w-full" />
-          </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={handleGoogleLogin}
-          >
-            Continue with Google
-          </Button>
+          <Link href="/password/request" className="block text-center text-sm font-medium text-emerald-deep underline">Forgot password?</Link>
 
           <p className="text-center text-xs text-muted-foreground">
             New to Royal Hajj &amp; Umrah?{" "}

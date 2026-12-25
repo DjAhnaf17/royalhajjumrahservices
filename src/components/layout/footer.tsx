@@ -2,10 +2,11 @@ import React from "react";
 import Link from "next/link";
 import { Instagram, Mail, MapPin, Phone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
-import { siteConfig } from "@/config/site";
+import { website } from "@/lib/website";
 import { BrandEmblem } from "@/components/layout/navbar";
 
-export function Footer() {
+export async function Footer() {
+  const siteConfig=await website();
   const year = new Date().getFullYear();
 
   return (

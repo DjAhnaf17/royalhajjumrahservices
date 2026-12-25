@@ -1,11 +1,18 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
-import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  motion,
+  useInView,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+} from "motion/react";
 import { animate, createScope, stagger, svg } from "animejs";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
+import type { CurrencyCode } from "@/types";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -37,8 +44,9 @@ export function AnimeGoldMotes({ className }: { className?: string }) {
     ).matches;
     if (prefersReduced) return;
 
+    let anim: ReturnType<typeof animate> | null = null;
     const scope = createScope({ root }).add(() => {
-      animate(".anime-gold-mote", {
+      anim = animate(".anime-gold-mote", {
         translateY: [
           { to: -18, duration: 2800 },
           { to: 10, duration: 3200 },
@@ -57,7 +65,24 @@ export function AnimeGoldMotes({ className }: { className?: string }) {
       });
     });
 
-    return () => scope.revert();
+    // Pause automatically when scrolled out of view to keep mobile 60fps
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!anim) return;
+        if (entry.isIntersecting) {
+          anim.play();
+        } else {
+          anim.pause();
+        }
+      },
+      { threshold: 0 }
+    );
+    io.observe(root);
+
+    return () => {
+      io.disconnect();
+      scope.revert();
+    };
   }, []);
 
   return (
@@ -351,4 +376,139 @@ export function MagneticHover({
       {children}
     </motion.div>
   );
+}
+
+/**
+ * Editorial GPU-composited clip-path curtain reveal with gentle settle zoom.
+ * Gives imagery a luxury magazine unveiling instead of repeated fade-ups.
+ */
+export function CurtainReveal({
+  children,
+  className,
+  delay = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const prefersReduced = useReducedMotion();
+  const ref = useRef<HTMLDivElement | null>(null);
+  const isInView = useInView(ref, { once: true, amount: "some" });
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ clipPath: "inset(10% 0% 0% 0%)", opacity: 0.2 }}
+      animate={
+        isInView
+          ? { clipPath: "inset(0% 0% 0% 0%)", opacity: 1 }
+          : { clipPath: "inset(10% 0% 0% 0%)", opacity: 0.2 }
+      }
+      transition={{ duration: 0.75, delay, ease: [0.22, 1, 0.36, 1] }}
+      className={cn("will-change-[clip-path,opacity]", className)}
+    >
+      <motion.div
+        initial={{ scale: 1.05 }}
+        animate={isInView ? { scale: 1 } : { scale: 1.05 }}
+        transition={{ duration: 0.95, delay, ease: [0.22, 1, 0.36, 1] }}
+        className="h-full w-full will-change-transform"
+      >
+        {children}
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/**
+ * Smoothly rolls a currency amount from its previous value to the new value.
+ */
+export function AnimatedCurrency({
+  value,
+  currency = "INR",
+  className,
+}: {
+  value: number;
+  currency?: CurrencyCode;
+  className?: string;
+}) {
+  const prefersReduced = useReducedMotion();
+  const [display, setDisplay] = useState(value);
+  const fromRef = useRef(value);
+
+  useEffect(() => {
+    const startVal = fromRef.current;
+    fromRef.current = value;
+    if (prefersReduced || startVal === value) {
+      const t = window.setTimeout(() => setDisplay(value), 0);
+      return () => window.clearTimeout(t);
+    }
+
+    let rafId = 0;
+    const duration = 360;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setDisplay(Math.round(startVal + (value - startVal) * eased));
+      if (p < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        setDisplay(value);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [value, prefersReduced]);
+
+  return (
+    <span className={cn("tabular-nums", className)}>
+      {formatCurrency(display, currency)}
+    </span>
+  );
+}
+
+/**
+ * Smoothly rolls a plain integer counter (e.g. percentage readout).
+ */
+export function AnimatedNumber({
+  value,
+  className,
+}: {
+  value: number;
+  className?: string;
+}) {
+  const prefersReduced = useReducedMotion();
+  const [display, setDisplay] = useState(value);
+  const fromRef = useRef(value);
+
+  useEffect(() => {
+    const startVal = fromRef.current;
+    fromRef.current = value;
+    if (prefersReduced || startVal === value) {
+      const t = window.setTimeout(() => setDisplay(value), 0);
+      return () => window.clearTimeout(t);
+    }
+
+    let rafId = 0;
+    const duration = 320;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setDisplay(Math.round(startVal + (value - startVal) * eased));
+      if (p < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        setDisplay(value);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [value, prefersReduced]);
+
+  return <span className={cn("tabular-nums", className)}>{display}</span>;
 }

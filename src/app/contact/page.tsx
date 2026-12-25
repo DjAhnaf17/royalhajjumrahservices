@@ -2,7 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import { Instagram, Mail, MapPin, Phone, User } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
-import { siteConfig } from "@/config/site";
+import { website } from "@/lib/website";
 import { InquiryTracker } from "@/components/booking/inquiry-tracker";
 import { BulkOrderForm } from "@/components/shop/bulk-order-form";
 
@@ -12,7 +12,8 @@ export const metadata: Metadata = {
     "Track your Royal Hajj & Umrah store order, request bulk family/mosque departure kits, or chat on WhatsApp.",
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const siteConfig=await website();
   return (
     <div className="bg-ivory py-14 lg:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">

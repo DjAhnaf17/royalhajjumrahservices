@@ -11,6 +11,7 @@ import {
   ArabesqueDivider,
   RoyalGlassCard,
 } from "@/components/animations/royal-effects";
+import { CurtainReveal } from "@/components/animations/royal-motion";
 import { Button } from "@/components/ui/button";
 
 export function WelcomeSection() {
@@ -21,15 +22,15 @@ export function WelcomeSection() {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
-          <RevealOnScroll className="lg:col-span-6">
+          <div className="lg:col-span-6">
             <div className="mx-auto max-w-lg lg:max-w-none space-y-4">
-              <div className="relative aspect-[4/4] overflow-hidden mihrab-arch-top rounded-b-3xl border-2 border-gold/40 shadow-2xl">
+              <CurtainReveal className="relative aspect-[4/4] overflow-hidden mihrab-arch-top rounded-b-3xl border-2 border-gold/40 shadow-2xl">
                 <Image
                   src="/images/products/travel-kit.jpg"
                   alt="Hajj and Umrah travel essentials kit"
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover"
+                  className="object-cover transition-transform duration-700 hover:scale-[1.03]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-forest/75 via-transparent to-transparent" />
                 <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-gold/35 bg-forest/80 p-4 backdrop-blur-md text-ivory">
@@ -45,9 +46,9 @@ export function WelcomeSection() {
                     Holy Mosques.
                   </p>
                 </div>
-              </div>
+              </CurtainReveal>
             </div>
-          </RevealOnScroll>
+          </div>
 
           <RevealOnScroll
             delay={0.12}

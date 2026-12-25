@@ -2,11 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { siteConfig } from "@/config/site";
+import { useStoreContact } from "@/components/layout/store-contact";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { cn } from "@/lib/utils";
 
 export function WhatsAppFab() {
+  const siteConfig = useStoreContact();
   const pathname = usePathname();
   const isHome = pathname === "/";
   const [scrolledPastHero, setScrolledPastHero] = useState(false);

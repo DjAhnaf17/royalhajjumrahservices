@@ -1,3 +1,5 @@
+import {StoreContact} from "@/components/layout/store-contact";
+import { website } from "@/lib/website";
 import type { Metadata } from "next";
 import { Inter, Playfair_Display, Amiri } from "next/font/google";
 import "./globals.css";
@@ -54,11 +56,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const config=await website();
   return (
     <html
       lang="en"
@@ -68,17 +71,17 @@ export default function RootLayout({
         <MotionProvider>
           <SmoothScroll />
           <RoyalPreloader />
-          <CartProvider>
+          <StoreContact number={config.whatsappNumber}><CartProvider>
             <ScrollProgressBar />
-            <AnnouncementBar />
+            {config.announcementMessages.length>0&&<AnnouncementBar key={config.announcements} messages={config.announcementMessages} />}
             <Navbar />
             <CartDrawer />
             <main className="flex-1">{children}</main>
             <Footer />
             <ArabianScrollRail />
-            <WhatsAppFab />
+            <WhatsAppFab/>
             <BackToTopButton />
-          </CartProvider>
+          </CartProvider></StoreContact>
         </MotionProvider>
       </body>
     </html>

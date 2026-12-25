@@ -12,6 +12,7 @@ import {
   FolderTree,
   LayoutDashboard,
   Moon,
+  Settings,
   ShieldCheck,
   ShoppingBag,
   Users,
@@ -69,6 +70,10 @@ export function AdminSidebarNav({ isAdmin }: { isAdmin: boolean }) {
               { href: "/admin/hajj", label: "Hajj Packages", icon: Compass },
               { href: "/admin/umrah", label: "Umrah Packages", icon: Moon },
             ],
+          },
+          {
+            title: "Website",
+            items:[{href:"/admin/website", label:"Website settings",icon:Settings}],
           },
           {
             title: "People",

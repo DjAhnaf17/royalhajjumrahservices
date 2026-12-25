@@ -7,7 +7,7 @@ import { CheckCircle2 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { prisma } from "@/lib/prisma";
 import { formatCurrency } from "@/lib/utils";
-import { siteConfig } from "@/config/site";
+import {website} from "@/lib/website";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -16,6 +16,7 @@ export default async function OrderConfirmationPage({
 }: {
   params: Promise<{ orderNumber: string }>;
 }) {
+  const siteConfig=await website();
   const { orderNumber } = await params;
 
   async function loadOwnedOrder() {

@@ -1,3 +1,6 @@
+import { AddressBook } from "./address-book";
+import { logout, saveAccount } from "./actions";
+import { Input } from "@/components/ui/input";
 import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -8,25 +11,53 @@ import { formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-export default async function AccountPage() {
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ result?: string }>;
+}) {
+  const { result } = await searchParams;
   const user = await getCurrentUser();
 
   if (!user) {
     redirect("/login?redirect=/account");
   }
 
-  const [orders, inquiries] = await Promise.all([
+  const [account, orders, inquiries] = await Promise.all([
+    prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: {
+        profile: { select: { phone: true } },
+        addresses: { orderBy: { isDefault: "desc" } },
+        _count: { select: { orders: true, bookingInquiries: true } },
+      },
+    }),
     prisma.order.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
-      take: 10,
-      include: { items: true },
+
+      select: {
+        id: true,
+        orderNumber: true,
+        createdAt: true,
+        totalAmount: true,
+        status: true,
+        paymentStatus: true,
+        items: { select: { id: true } },
+      },
     }),
     prisma.bookingInquiry.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
-      take: 10,
-      include: { travelPackage: { select: { name: true } } },
+
+      select: {
+        id: true,
+        referenceCode: true,
+        pilgrimageType: true,
+        departureCity: true,
+        status: true,
+        travelPackage: { select: { name: true } },
+      },
     }),
   ]);
 
@@ -44,7 +75,7 @@ export default async function AccountPage() {
             <p className="mt-1 text-sm text-muted-foreground">{user.email}</p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {(user.role === "ADMIN" || user.role === "STAFF") && (
               <Button asChild variant="gold">
                 <Link href="/admin">
@@ -56,8 +87,24 @@ export default async function AccountPage() {
             <Button asChild variant="outline">
               <Link href="/shop">Shop Essentials</Link>
             </Button>
+            <form action={logout}>
+              <Button variant="outline" type="submit">
+                Log out
+              </Button>
+            </form>
           </div>
         </header>
+        {result && (
+          <p className="rounded-lg border bg-white p-4" role="status">
+            {result === "password"
+              ? "Password updated."
+              : result === "saved"
+                ? "Account updated."
+                : result === "invalid"
+                  ? "Check the name, phone and six-digit PIN code."
+                  : "Could not save changes. Refresh and try again."}
+          </p>
+        )}
 
         <div className="grid gap-8 lg:grid-cols-12">
           {/* Profile Summary */}
@@ -76,11 +123,40 @@ export default async function AccountPage() {
               </div>
               <div className="border-t border-border pt-4 text-xs text-muted-foreground space-y-1.5">
                 <div>Email: {user.email}</div>
-                <div>Orders Placed: {orders.length}</div>
-                <div>Booking Inquiries: {inquiries.length}</div>
+                <div>Orders Placed: {account._count.orders}</div>
+                <div>Booking Inquiries: {account._count.bookingInquiries}</div>
               </div>
+              <details>
+                <summary className="cursor-pointer text-forest font-medium">
+                  Edit profile
+                </summary>
+                <form className="grid gap-3 pt-4 text-sm" action={saveAccount}>
+                  <input type="hidden" name="action" value="profile" />
+                  <label>
+                    Full name
+                    <Input
+                      required
+                      name="fullName"
+                      minLength={2}
+                      maxLength={120}
+                      defaultValue={user.fullName ?? ""}
+                    />
+                  </label>
+                  <label>
+                    Phone
+                    <Input
+                      name="phone"
+                      type="tel"
+                      defaultValue={account.profile?.phone ?? ""}
+                    />
+                  </label>
+                  <Button type="submit">Save profile</Button>
+                </form>
+              </details>
+              <Link className="block text-sm underline" href="/password">
+                Change password
+              </Link>
             </div>
-
             <div className="rounded-2xl border border-border bg-white p-6 space-y-3">
               <div className="flex items-center gap-2 font-serif text-lg font-semibold text-forest">
                 <Heart className="h-4 w-4 text-gold-dark" />
@@ -91,13 +167,14 @@ export default async function AccountPage() {
                 anytime.
               </p>
               <Button asChild variant="outline" size="sm">
-                <Link href="/shop">Browse Store</Link>
+                <Link href="/wishlist">Open wishlist</Link>
               </Button>
             </div>
           </div>
 
           {/* Orders & Booking Inquiries */}
           <div className="lg:col-span-8 space-y-8">
+            <AddressBook addresses={account.addresses} />
             <section className="rounded-2xl border border-border bg-white p-6 space-y-4">
               <div className="flex items-center gap-2">
                 <Package className="h-5 w-5 text-emerald-deep" />
@@ -131,6 +208,7 @@ export default async function AccountPage() {
                       </div>
                       <div className="flex items-center gap-3">
                         <Badge variant="gold">{order.status}</Badge>
+                        <Badge>{order.paymentStatus}</Badge>
                         <span className="font-semibold text-forest">
                           {formatCurrency(Number(order.totalAmount))}
                         </span>
