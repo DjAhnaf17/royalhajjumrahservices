@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState, useSyncExternalStore } from "react";
 import {
   motion,
   MotionConfig,
@@ -142,6 +142,20 @@ interface TiltCardProps {
   maxTilt?: number;
 }
 
+function subscribeHover(callback: () => void) {
+  const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getHoverSnapshot() {
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
+
+function getHoverServerSnapshot() {
+  return false;
+}
+
 export function TiltCard({
   children,
   className,
@@ -149,14 +163,12 @@ export function TiltCard({
 }: TiltCardProps) {
   const prefersReducedMotion = useReducedMotion();
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [canHover, setCanHover] = useState(false);
+  const canHover = useSyncExternalStore(
+    subscribeHover,
+    getHoverSnapshot,
+    getHoverServerSnapshot
+  );
   const [spotlight, setSpotlight] = useState({ x: 50, y: 50, active: false });
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setCanHover(window.matchMedia("(hover: hover) and (pointer: fine)").matches);
-    }
-  }, []);
 
   const rotateXRaw = useMotionValue(0);
   const rotateYRaw = useMotionValue(0);

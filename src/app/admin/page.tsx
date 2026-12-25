@@ -1,3 +1,4 @@
+import Link from "next/link";
 import React from "react";
 import { redirect } from "next/navigation";
 import { requireAdminUser } from "@/lib/auth";
@@ -19,11 +20,21 @@ export default async function AdminPage() {
     orderCount,
     revenue,
     inquiryCount,
+    outstanding,
+    counts,
+    customers,
+    today,
   ] = await Promise.all([
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
-      take: 100,
-      include: { items: true },
+      take: 5,
+      select: {
+        id: true,
+        orderNumber: true,
+        customerName: true,
+        totalAmount: true,
+        status: true,
+      },
     }),
     prisma.product.findMany({
       include: { category: true, inventory: true },
@@ -43,9 +54,29 @@ export default async function AdminPage() {
     prisma.order.count(),
     prisma.order.aggregate({
       _sum: { totalAmount: true },
-      where: { status: { notIn: ["CANCELLED", "REFUNDED"] } },
+      where: { paymentStatus: "CAPTURED" },
     }),
     prisma.bookingInquiry.count(),
+    prisma.order.aggregate({
+      _sum: { totalAmount: true },
+      where: {
+        paymentStatus: { in: ["PENDING", "FAILED", "AUTHORIZED"] },
+        status: { notIn: ["CANCELLED", "REFUNDED", "RETURNED"] },
+      },
+    }),
+    prisma.order.groupBy({ by: ["status"], _count: true }),
+    prisma.user.count({ where: { role: "CUSTOMER" } }),
+    prisma.order.count({
+      where: {
+        createdAt: {
+          gte: new Date(
+            new Date().toLocaleDateString("sv-SE", {
+              timeZone: "Asia/Kolkata",
+            }) + "T00:00:00+05:30",
+          ),
+        },
+      },
+    }),
   ]);
 
   return (
@@ -63,7 +94,31 @@ export default async function AdminPage() {
           </p>
         </header>
 
+        <section className="bg-forest text-ivory p-6 rounded-2xl space-y-4">
+          <div className="flex flex-wrap gap-6 justify-between">
+            <span>
+              Outstanding ·{" "}
+              {Number(outstanding._sum.totalAmount ?? 0).toLocaleString(
+                "en-IN",
+                { style: "currency", currency: "INR" },
+              )}
+            </span>
+            <span>Today&apos;s orders · {today}</span>
+            <span>Customers · {customers}</span>
+            <Link className="underline" href="/admin/orders">
+              Manage orders →
+            </Link>
+          </div>
+          <div className="flex flex-wrap gap-4 text-xs">
+            {counts.map((c) => (
+              <a key={c.status} href={"/admin/orders?status=" + c.status}>
+                {c.status.replaceAll("_", " ")} · {c._count}
+              </a>
+            ))}
+          </div>
+        </section>
         <AdminDashboardClient
+          isAdmin={admin.role === "ADMIN"}
           stats={{
             totalOrders: orderCount,
             totalProducts: products.filter((p) => p.isActive).length,
@@ -74,26 +129,8 @@ export default async function AdminPage() {
             id: o.id,
             orderNumber: o.orderNumber,
             customerName: o.customerName,
-            customerEmail: o.customerEmail,
-            customerPhone: o.customerPhone,
-            shippingAddress: formatAddress(o.shippingAddress),
-            notes: o.notes,
-            subtotal: Number(o.subtotal),
-            shippingFee: Number(o.shippingFee),
-            discountAmount: Number(o.discountAmount),
             totalAmount: Number(o.totalAmount),
             status: o.status,
-            paymentStatus: o.paymentStatus,
-            trackingNumber: o.trackingNumber,
-            createdAt: o.createdAt.toISOString(),
-            items: o.items.map((item) => ({
-              id: item.id,
-              productName: item.productName,
-              variantName: item.variantName,
-              quantity: item.quantity,
-              unitPrice: Number(item.unitPrice),
-              lineTotal: Number(item.lineTotal),
-            })),
           }))}
           products={products.map((p) => ({
             id: p.id,
@@ -129,19 +166,4 @@ export default async function AdminPage() {
       </div>
     </div>
   );
-}
-
-function formatAddress(value: unknown): string {
-  if (!value || typeof value !== "object") return "";
-  const a = value as Record<string, unknown>;
-  return [
-    a.addressLine1,
-    a.addressLine2,
-    a.city,
-    a.state,
-    a.postalCode,
-    a.country,
-  ]
-    .filter((part) => typeof part === "string" && part.trim() !== "")
-    .join(", ");
 }

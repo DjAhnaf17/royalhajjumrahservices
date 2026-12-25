@@ -1,34 +1,43 @@
 import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 function isDatabaseConfigured(): boolean {
   const url = process.env.DATABASE_URL;
-  return Boolean(url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]"));
+  return Boolean(
+    url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]"),
+  );
 }
 
-export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const orderNumber = searchParams.get("orderNumber")?.trim();
-  const email = searchParams.get("email")?.trim().toLowerCase();
-
+export async function POST(req: Request) {
+  const data = await req.json().catch(() => null);
+  const orderNumber =
+    typeof data?.orderNumber === "string" ? data.orderNumber.trim() : "";
+  const email =
+    typeof data?.email === "string" ? data.email.trim().toLowerCase() : "";
   if (!orderNumber || !email) {
     return NextResponse.json(
       { error: "Order number and email address are required." },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       { error: "Order tracking requires an active PostgreSQL connection." },
-      { status: 503 }
+      { status: 503 },
     );
   }
 
+  const user = await getCurrentUser();
   const order = await prisma.order.findFirst({
     where: {
       orderNumber,
       customerEmail: email,
+      OR: [
+        ...(user ? [{ userId: user.id }] : []),
+        ...(/^RHU-[A-F0-9]{20}$/.test(orderNumber) ? [{ userId: null }] : []),
+      ],
     },
     include: {
       items: { select: { productName: true, quantity: true, lineTotal: true } },
@@ -38,7 +47,7 @@ export async function GET(req: Request) {
   if (!order) {
     return NextResponse.json(
       { error: "No matching order found for that order number and email." },
-      { status: 404 }
+      { status: 404 },
     );
   }
 

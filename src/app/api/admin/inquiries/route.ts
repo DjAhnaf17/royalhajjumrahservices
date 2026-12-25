@@ -17,7 +17,10 @@ export async function PATCH(req: Request) {
 
   const parsed = updateInquirySchema.safeParse(await req.json());
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid inquiry update" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid inquiry update" },
+      { status: 400 },
+    );
   }
 
   const updated = await prisma.bookingInquiry.update({

@@ -28,7 +28,6 @@ interface Scene {
   locationNote: string;
   image: HeroImageName;
   alt: string;
-  credit: string;
 }
 
 const HERO_SCENES: Scene[] = [
@@ -39,7 +38,6 @@ const HERO_SCENES: Scene[] = [
     locationNote: "MASJID AL-HARAM • MAKKAH",
     image: "makkah",
     alt: "Pilgrims surrounding the Holy Kaaba in Masjid al-Haram, Makkah Mukarramah",
-    credit: "Photo: GusJuned · CC BY-SA 3.0",
   },
   {
     id: "madinah",
@@ -48,7 +46,6 @@ const HERO_SCENES: Scene[] = [
     locationNote: "AL-MASJID AN-NABAWI • MADINAH",
     image: "madinah",
     alt: "The Green Dome and minarets of Al-Masjid an-Nabawi in Madinah Munawwarah",
-    credit: "Photo: TheHadiRahim · CC0",
   },
   {
     id: "tawaf",
@@ -57,7 +54,6 @@ const HERO_SCENES: Scene[] = [
     locationNote: "MATAF COURTYARD • MAKKAH",
     image: "tawaf",
     alt: "Pilgrims in Ihram performing Tawaf around the Holy Kaaba",
-    credit: "Photo: Saudi Press Agency · CC BY-SA 4.0",
   },
 ];
 
@@ -349,10 +345,6 @@ export function CinematicHero() {
           <ArrowDown className="h-3.5 w-3.5 text-gold" />
         </a>
       </div>
-
-      <p className="pointer-events-none absolute bottom-1 right-3 z-20 text-[9px] text-sand/50">
-        {activeScene.credit}
-      </p>
     </section>
   );
 }

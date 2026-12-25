@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { evaluatePromoCode, generateReferenceCode } from "@/lib/utils";
+import { evaluatePromoCode } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
-import { SAMPLE_PRODUCTS } from "@/lib/sample-data";
+import { createHash, randomUUID } from "node:crypto";
+import { revalidateCatalog } from "@/lib/revalidate-catalog";
 import { deductStock, InsufficientStockError } from "@/lib/inventory";
 
 const createOrderSchema = z.object({
+  manual: z.boolean().optional(),
   customerName: z.string().min(2).max(120),
   customerEmail: z.string().email(),
   customerPhone: z.string().min(7).max(24),
@@ -29,32 +31,75 @@ const createOrderSchema = z.object({
         variantId: z.string().nullable().optional(),
         slug: z.string(),
         quantity: z.number().int().min(1).max(50),
-      })
+      }),
     )
-    .min(1),
+    .min(1)
+    .max(100),
 });
 
 function isDatabaseConfigured(): boolean {
   const url = process.env.DATABASE_URL;
   return Boolean(
-    url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]")
+    url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]"),
   );
 }
 
 export async function POST(req: Request) {
   try {
-    const json = await req.json();
+    const json = await req.json().catch(() => null);
     const parsed = createOrderSchema.safeParse(json);
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Invalid checkout fields.", details: parsed.error.flatten() },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const input = parsed.data;
 
-    const orderNumber = generateReferenceCode("RHU");
+    if (!isDatabaseConfigured())
+      return NextResponse.json(
+        { error: "Ordering unavailable. Please retry later." },
+        { status: 503 },
+      );
+    const key = z.uuid().safeParse(req.headers.get("idempotency-key"));
+    if (!key.success)
+      return NextResponse.json(
+        { error: "Refresh checkout before ordering." },
+        { status: 400 },
+      );
+    const user = await getCurrentUser();
+    if (input.manual && user?.role !== "ADMIN")
+      return NextResponse.json(
+        { error: "Administrator required." },
+        { status: 403 },
+      );
+    const checkoutKey = createHash("sha256")
+      .update(JSON.stringify([user?.id, key.data, input]))
+      .digest("hex");
+    function receipt(order: { orderNumber: string; totalAmount: unknown }) {
+      const totalAmount = Number(order.totalAmount);
+      const response = NextResponse.json({
+        success: true,
+        orderNumber: order.orderNumber,
+        totalAmount,
+        amountPaise: Math.round(totalAmount * 100),
+        currency: "INR",
+      });
+      if (!user)
+        response.cookies.set("guestOrder", checkoutKey, {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          path: "/orders/" + order.orderNumber,
+          maxAge: 86400,
+        });
+      return response;
+    }
+    const previous = await prisma.order.findUnique({ where: { checkoutKey } });
+    if (previous) return receipt(previous);
+    const orderNumber =
+      "RHU-" + randomUUID().replaceAll("-", "").slice(0, 20).toUpperCase();
 
     // Server-side price calculation (never trust client totals)
     let subtotal = 0;
@@ -68,95 +113,73 @@ export async function POST(req: Request) {
       lineTotal: number;
     }[] = [];
 
-    const dbReady = isDatabaseConfigured();
-
-    if (dbReady) {
-      for (const reqItem of input.items) {
-        const product = await prisma.product.findFirst({
-          where: {
-            OR: [{ id: reqItem.productId }, { slug: reqItem.slug }],
-            isActive: true,
-          },
-          include: { variants: { where: { isActive: true } }, inventory: true },
-        });
-        if (!product) {
-          return NextResponse.json(
-            { error: `Product not found: ${reqItem.slug}` },
-            { status: 404 }
-          );
-        }
-        const variant =
-          product.variants.find((v) => v.id === reqItem.variantId) ??
-          product.variants.find((v) => v.isDefault) ??
-          product.variants[0];
-
-        // Early check so customers see a clear message before payment starts.
-        // The real, race-safe deduction happens in the transaction below.
-        const available = product.inventory
-          .filter(
-            (inv) => !variant || !inv.variantId || inv.variantId === variant.id
-          )
-          .reduce(
-            (sum, inv) =>
-              sum + Math.max(0, inv.quantity - inv.reservedQuantity),
-            0
-          );
-        const alreadyRequested = resolvedItems
-          .filter(
-            (r) =>
-              r.productId === product.id &&
-              r.variantId === (variant?.id ?? null)
-          )
-          .reduce((sum, r) => sum + r.quantity, 0);
-        if (available < alreadyRequested + reqItem.quantity) {
-          return NextResponse.json(
-            {
-              error: new InsufficientStockError(product.name, available)
-                .message,
-            },
-            { status: 409 }
-          );
-        }
-        const unitPrice =
-          Number(product.price) + (variant ? Number(variant.priceDelta) : 0);
-        const lineTotal = unitPrice * reqItem.quantity;
-        subtotal += lineTotal;
-
-        resolvedItems.push({
-          productId: product.id,
-          variantId: variant?.id ?? null,
-          productName: product.name,
-          variantName: variant?.name ?? null,
-          unitPrice,
-          quantity: reqItem.quantity,
-          lineTotal,
-        });
-      }
-    } else {
-      for (const reqItem of input.items) {
-        const sample = SAMPLE_PRODUCTS.find(
-          (p) => p.id === reqItem.productId || p.slug === reqItem.slug
+    for (const reqItem of input.items) {
+      const product = await prisma.product.findFirst({
+        where: {
+          id: reqItem.productId,
+          slug: reqItem.slug,
+          isActive: true,
+        },
+        include: { variants: { where: { isActive: true } }, inventory: true },
+      });
+      if (!product) {
+        return NextResponse.json(
+          { error: `Product not found: ${reqItem.slug}` },
+          { status: 404 },
         );
-        if (!sample) {
-          return NextResponse.json(
-            { error: `Product not found: ${reqItem.slug}` },
-            { status: 404 }
-          );
-        }
-        const lineTotal = sample.price * reqItem.quantity;
-        subtotal += lineTotal;
-        resolvedItems.push({
-          productId: sample.id,
-          variantId: sample.defaultVariantId ?? null,
-          productName: sample.name,
-          variantName: sample.defaultVariantName ?? null,
-          unitPrice: sample.price,
-          quantity: reqItem.quantity,
-          lineTotal,
-        });
       }
-    }
+      if (
+        reqItem.variantId &&
+        !product.variants.some((v) => v.id === reqItem.variantId)
+      )
+        return NextResponse.json(
+          { error: "Variant unavailable." },
+          { status: 409 },
+        );
+      const variant =
+        product.variants.find((v) => v.id === reqItem.variantId) ??
+        product.variants.find((v) => v.isDefault) ??
+        product.variants[0];
 
+      // Early check so customers see a clear message before payment starts.
+      // The real, race-safe deduction happens in the transaction below.
+      const available = product.inventory
+        .filter(
+          (inv) => !variant || !inv.variantId || inv.variantId === variant.id,
+        )
+        .reduce(
+          (sum, inv) => sum + Math.max(0, inv.quantity - inv.reservedQuantity),
+          0,
+        );
+      const alreadyRequested = resolvedItems
+        .filter(
+          (r) =>
+            r.productId === product.id && r.variantId === (variant?.id ?? null),
+        )
+        .reduce((sum, r) => sum + r.quantity, 0);
+      if (available < alreadyRequested + reqItem.quantity) {
+        return NextResponse.json(
+          {
+            error: new InsufficientStockError(product.name, available).message,
+          },
+          { status: 409 },
+        );
+      }
+      const unitPrice =
+        Number(product.price) + (variant ? Number(variant.priceDelta) : 0);
+      const lineTotal = unitPrice * reqItem.quantity;
+      subtotal += lineTotal;
+
+      resolvedItems.push({
+        productId: product.id,
+        variantId: variant?.id ?? null,
+        productName: product.name,
+        variantName: variant?.name ?? null,
+        unitPrice,
+        quantity: reqItem.quantity,
+        lineTotal,
+      });
+    }
     const promo = input.promoCode
       ? evaluatePromoCode(input.promoCode, subtotal)
       : { valid: false, discountAmount: 0 };
@@ -168,17 +191,24 @@ export async function POST(req: Request) {
         : siteConfig.standardShippingFee;
     const totalAmount = Math.max(0, subtotal - discountAmount) + shippingFee;
 
-    if (dbReady) {
-      const user = await getCurrentUser();
+    try {
       await prisma.$transaction(
         async (tx) => {
-          await deductStock(tx, resolvedItems);
           await tx.order.create({
             data: {
               orderNumber,
-              userId: user?.id ?? null,
+              checkoutKey,
+              events: {
+                create: {
+                  actor: input.manual ? user!.email : (user?.id ?? "Guest"),
+                  action: "created",
+                  before: {},
+                  after: { status: "CONFIRMED", paymentStatus: "PENDING" },
+                },
+              },
+              userId: input.manual ? null : (user?.id ?? null),
               customerName: input.customerName,
-              customerEmail: input.customerEmail,
+              customerEmail: input.customerEmail.toLowerCase(),
               customerPhone: input.customerPhone,
               shippingAddress: input.shippingAddress,
               subtotal,
@@ -210,18 +240,24 @@ export async function POST(req: Request) {
               },
             },
           });
+          await deductStock(tx, resolvedItems);
         },
-        { maxWait: 10_000, timeout: 20_000 }
+        { maxWait: 10_000, timeout: 20_000 },
       );
+    } catch (error) {
+      if (
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
+        error.code === "P2002"
+      ) {
+        const saved = await prisma.order.findUnique({ where: { checkoutKey } });
+        if (saved) return receipt(saved);
+      }
+      throw error;
     }
-
-    return NextResponse.json({
-      success: true,
-      orderNumber,
-      totalAmount,
-      amountPaise: Math.round(totalAmount * 100),
-      currency: "INR",
-    });
+    revalidateCatalog();
+    return receipt({ orderNumber, totalAmount });
   } catch (error) {
     if (error instanceof InsufficientStockError) {
       return NextResponse.json({ error: error.message }, { status: 409 });
@@ -229,7 +265,7 @@ export async function POST(req: Request) {
     console.error("Order creation error:", error);
     return NextResponse.json(
       { error: "Unable to create order at this time." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -11,11 +11,14 @@ import type { ProductCardData, TravelPackageData } from "@/types";
 
 function hasDatabaseConfigured(): boolean {
   const url = process.env.DATABASE_URL;
-  return Boolean(url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]"));
+  return Boolean(
+    url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]"),
+  );
 }
 
 async function loadProductCategories() {
   if (!hasDatabaseConfigured()) {
+    if (process.env.NODE_ENV === "production") return [];
     return SAMPLE_CATEGORIES;
   }
 
@@ -31,9 +34,9 @@ async function loadProductCategories() {
         imageUrl: true,
       },
     });
-    return categories.length > 0 ? categories : SAMPLE_CATEGORIES;
+    return categories;
   } catch {
-    return SAMPLE_CATEGORIES;
+    return [];
   }
 }
 
@@ -44,6 +47,7 @@ async function loadProducts(options?: {
   sort?: "featured" | "price-asc" | "price-desc" | "newest";
 }): Promise<ProductCardData[]> {
   if (!hasDatabaseConfigured()) {
+    if (process.env.NODE_ENV === "production") return [];
     let list = [...SAMPLE_PRODUCTS];
     if (options?.featuredOnly) list = list.filter((p) => p.isFeatured);
     if (options?.categorySlug && options.categorySlug !== "all") {
@@ -55,7 +59,7 @@ async function loadProducts(options?: {
         (p) =>
           p.name.toLowerCase().includes(q) ||
           (p.subtitle?.toLowerCase().includes(q) ?? false) ||
-          p.categoryName.toLowerCase().includes(q)
+          p.categoryName.toLowerCase().includes(q),
       );
     }
     if (options?.sort === "price-asc") list.sort((a, b) => a.price - b.price);
@@ -76,7 +80,12 @@ async function loadProducts(options?: {
               OR: [
                 { name: { contains: options.search, mode: "insensitive" } },
                 { subtitle: { contains: options.search, mode: "insensitive" } },
-                { description: { contains: options.search, mode: "insensitive" } },
+                {
+                  description: {
+                    contains: options.search,
+                    mode: "insensitive",
+                  },
+                },
               ],
             }
           : {}),
@@ -92,10 +101,10 @@ async function loadProducts(options?: {
         options?.sort === "price-asc"
           ? { price: "asc" }
           : options?.sort === "price-desc"
-          ? { price: "desc" }
-          : options?.sort === "newest"
-          ? { createdAt: "desc" }
-          : [{ isFeatured: "desc" }, { createdAt: "desc" }],
+            ? { price: "desc" }
+            : options?.sort === "newest"
+              ? { createdAt: "desc" }
+              : [{ isFeatured: "desc" }, { createdAt: "desc" }],
     });
 
     return products.map((p) => {
@@ -103,7 +112,7 @@ async function loadProducts(options?: {
       const defaultVar = p.variants.find((v) => v.isDefault) ?? p.variants[0];
       const totalStock = p.inventory.reduce(
         (sum, inv) => sum + Math.max(0, inv.quantity - inv.reservedQuantity),
-        0
+        0,
       );
       const reviewCount = p.reviews.length;
       const averageRating =
@@ -111,7 +120,7 @@ async function loadProducts(options?: {
           ? Number(
               (
                 p.reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
-              ).toFixed(1)
+              ).toFixed(1),
             )
           : null;
 
@@ -136,7 +145,7 @@ async function loadProducts(options?: {
       };
     });
   } catch {
-    return SAMPLE_PRODUCTS;
+    return [];
   }
 }
 
@@ -145,8 +154,10 @@ async function loadTravelPackages(options?: {
   featuredOnly?: boolean;
 }): Promise<TravelPackageData[]> {
   if (!hasDatabaseConfigured()) {
+    if (process.env.NODE_ENV === "production") return [];
     let list = [...SAMPLE_PACKAGES];
-    if (options?.type) list = list.filter((p) => p.pilgrimageType === options.type);
+    if (options?.type)
+      list = list.filter((p) => p.pilgrimageType === options.type);
     return list;
   }
 
@@ -193,28 +204,33 @@ async function loadTravelPackages(options?: {
       })),
     }));
   } catch {
-    return SAMPLE_PACKAGES;
+    return [];
   }
 }
 
 async function loadPublishedTestimonials() {
   if (!hasDatabaseConfigured()) {
+    if (process.env.NODE_ENV === "production") return [];
     return SAMPLE_TESTIMONIALS;
   }
 
   try {
     const items = await prisma.testimonial.findMany({
-      where: { isPublished: true },
+      where: {
+        isPublished: true,
+        ...(process.env.NODE_ENV === "production" ? { isSample: false } : {}),
+      },
       orderBy: { sortOrder: "asc" },
     });
-    return items.length > 0 ? items : SAMPLE_TESTIMONIALS;
+    return items;
   } catch {
-    return SAMPLE_TESTIMONIALS;
+    return [];
   }
 }
 
 async function loadPublishedFaqs() {
   if (!hasDatabaseConfigured()) {
+    if (process.env.NODE_ENV === "production") return [];
     return SAMPLE_FAQS;
   }
 
@@ -223,9 +239,9 @@ async function loadPublishedFaqs() {
       where: { isPublished: true },
       orderBy: { sortOrder: "asc" },
     });
-    return items.length > 0 ? items : SAMPLE_FAQS;
+    return items;
   } catch {
-    return SAMPLE_FAQS;
+    return [];
   }
 }
 
@@ -246,7 +262,7 @@ const cacheOptions = {
 export const getProductCategories = unstable_cache(
   loadProductCategories,
   ["catalog:categories"],
-  cacheOptions
+  cacheOptions,
 );
 
 type ProductQueryOptions = NonNullable<Parameters<typeof loadProducts>[0]>;
@@ -254,15 +270,21 @@ type ProductQueryOptions = NonNullable<Parameters<typeof loadProducts>[0]>;
 const getCachedProducts = unstable_cache(
   loadProducts,
   ["catalog:products"],
-  cacheOptions
+  cacheOptions,
 );
 
 /** Lower-cased searchable text per active product (name, subtitle, description, category). */
-async function loadProductSearchIndex(): Promise<{ id: string; text: string }[]> {
+async function loadProductSearchIndex(): Promise<
+  { id: string; text: string }[]
+> {
   if (!hasDatabaseConfigured()) {
+    if (process.env.NODE_ENV === "production") return [];
     return SAMPLE_PRODUCTS.map((p) => ({
       id: p.id,
-      text: [p.name, p.subtitle, p.categoryName].filter(Boolean).join(" ").toLowerCase(),
+      text: [p.name, p.subtitle, p.categoryName]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase(),
     }));
   }
   const rows = await prisma.product.findMany({
@@ -271,14 +293,17 @@ async function loadProductSearchIndex(): Promise<{ id: string; text: string }[]>
   });
   return rows.map((p) => ({
     id: p.id,
-    text: [p.name, p.subtitle, p.description].filter(Boolean).join(" ").toLowerCase(),
+    text: [p.name, p.subtitle, p.description]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase(),
   }));
 }
 
 const getProductSearchIndex = unstable_cache(
   loadProductSearchIndex,
   ["catalog:product-search-index"],
-  cacheOptions
+  cacheOptions,
 );
 
 /**
@@ -286,11 +311,15 @@ const getProductSearchIndex = unstable_cache(
  * than a new database query per search term.
  */
 export async function getProducts(
-  options?: ProductQueryOptions
+  options?: ProductQueryOptions,
 ): Promise<ProductCardData[]> {
   const search = options?.search?.trim().toLowerCase();
   if (!search) {
-    return getCachedProducts(options?.search !== undefined ? { ...options, search: undefined } : options);
+    return getCachedProducts(
+      options?.search !== undefined
+        ? { ...options, search: undefined }
+        : options,
+    );
   }
 
   const { search: _ignored, ...rest } = options ?? {};
@@ -301,9 +330,13 @@ export async function getProducts(
       getProductSearchIndex(),
     ]);
     const matches = new Set(
-      index.filter((entry) => entry.text.includes(search)).map((entry) => entry.id)
+      index
+        .filter((entry) => entry.text.includes(search))
+        .map((entry) => entry.id),
     );
-    return list.filter((p) => matches.has(p.id) || p.categoryName.toLowerCase().includes(search));
+    return list.filter(
+      (p) => matches.has(p.id) || p.categoryName.toLowerCase().includes(search),
+    );
   } catch {
     return getCachedProducts(options);
   }
@@ -312,17 +345,17 @@ export async function getProducts(
 export const getTravelPackages = unstable_cache(
   loadTravelPackages,
   ["catalog:packages"],
-  cacheOptions
+  cacheOptions,
 );
 
 export const getPublishedTestimonials = unstable_cache(
   loadPublishedTestimonials,
   ["catalog:testimonials"],
-  cacheOptions
+  cacheOptions,
 );
 
 export const getPublishedFaqs = unstable_cache(
   loadPublishedFaqs,
   ["catalog:faqs"],
-  cacheOptions
+  cacheOptions,
 );

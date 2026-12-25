@@ -22,6 +22,10 @@ enum OrderStatus {
   PENDING
   CONFIRMED
   PROCESSING
+  PACKED
+  OUT_FOR_DELIVERY
+  RETURN_REQUESTED
+  RETURNED
   SHIPPED
   DELIVERED
   CANCELLED
@@ -68,13 +72,13 @@ enum PackageTier {
 // =============================================================================
 
 model User {
-  id           String   @id @default(uuid())
-  supabaseId   String?  @unique @map("supabase_id")
-  email        String   @unique
-  role         UserRole @default(CUSTOMER)
-  isActive     Boolean  @default(true) @map("is_active")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id         String   @id @default(uuid())
+  supabaseId String?  @unique @map("supabase_id")
+  email      String   @unique
+  role       UserRole @default(CUSTOMER)
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
 
   profile          Profile?
   addresses        Address[]
@@ -90,16 +94,16 @@ model User {
 }
 
 model Profile {
-  id            String    @id @default(uuid())
-  userId        String    @unique @map("user_id")
-  fullName      String    @map("full_name")
+  id            String   @id @default(uuid())
+  userId        String   @unique @map("user_id")
+  fullName      String   @map("full_name")
   phone         String?
   whatsapp      String?
-  avatarUrl     String?   @map("avatar_url")
-  preferredCity String?   @map("preferred_city")
-  passportNo    String?   @map("passport_no")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  avatarUrl     String?  @map("avatar_url")
+  preferredCity String?  @map("preferred_city")
+  passportNo    String?  @map("passport_no")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -111,15 +115,15 @@ model Profile {
 // =============================================================================
 
 model ProductCategory {
-  id          String    @id @default(uuid())
-  name        String    @unique
-  slug        String    @unique
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
   description String?
-  imageUrl    String?   @map("image_url")
-  sortOrder   Int       @default(0) @map("sort_order")
-  isActive    Boolean   @default(true) @map("is_active")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  imageUrl    String?  @map("image_url")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   products Product[]
 
@@ -129,26 +133,26 @@ model ProductCategory {
 }
 
 model Product {
-  id               String   @id @default(uuid())
-  categoryId       String   @map("category_id")
-  name             String
-  slug             String   @unique
-  subtitle         String?
-  description      String
-  highlights       String[] @default([])
-  material         String?
-  origin           String?
-  price            Decimal  @db.Decimal(10, 2)
-  compareAtPrice   Decimal? @map("compare_at_price") @db.Decimal(10, 2)
-  currency         String   @default("INR")
-  isFeatured       Boolean  @default(false) @map("is_featured")
-  isActive         Boolean  @default(true) @map("is_active")
-  metaTitle        String?  @map("meta_title")
-  metaDescription  String?  @map("meta_description")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  id              String   @id @default(uuid())
+  categoryId      String   @map("category_id")
+  name            String
+  slug            String   @unique
+  subtitle        String?
+  description     String
+  highlights      String[] @default([])
+  material        String?
+  origin          String?
+  price           Decimal  @db.Decimal(10, 2)
+  compareAtPrice  Decimal? @map("compare_at_price") @db.Decimal(10, 2)
+  currency        String   @default("INR")
+  isFeatured      Boolean  @default(false) @map("is_featured")
+  isActive        Boolean  @default(true) @map("is_active")
+  metaTitle       String?  @map("meta_title")
+  metaDescription String?  @map("meta_description")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
 
-  category      ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category      ProductCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   variants      ProductVariant[]
   images        ProductImage[]
   inventory     Inventory[]
@@ -348,11 +352,17 @@ model Order {
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
-  user     User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
-  address  Address?    @relation(fields: [addressId], references: [id], onDelete: SetNull)
-  items    OrderItem[]
-  payments Payment[]
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  address     Address?     @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  items       OrderItem[]
+  payments    Payment[]
+  events      OrderEvent[]
+  checkoutKey String?      @unique @map("checkout_key")
+  courier     String?
+  trackingUrl String?      @map("tracking_url")
+  revision    Int          @default(0)
 
+  @@index([paymentStatus, createdAt])
   @@index([orderNumber])
   @@index([userId])
   @@index([customerEmail])
@@ -408,31 +418,31 @@ model Payment {
 // =============================================================================
 
 model TravelPackage {
-  id                  String         @id @default(uuid())
-  name                String
-  slug                String         @unique
-  pilgrimageType      PilgrimageType @map("pilgrimage_type")
-  tier                PackageTier    @default(EXECUTIVE)
-  durationDays        Int            @map("duration_days")
-  durationNights      Int            @map("duration_nights")
-  departureCities     String[]       @default([]) @map("departure_cities")
-  departureDate       DateTime?      @map("departure_date")
-  makkahHotel         String         @map("makkah_hotel")
-  makkahDistance      String         @map("makkah_distance")
-  madinahHotel        String         @map("madinah_hotel")
-  madinahDistance     String         @map("madinah_distance")
-  accommodationBasis  String         @map("accommodation_basis")
-  pricePerPerson      Decimal        @map("price_per_person") @db.Decimal(10, 2)
-  currency            String         @default("INR")
-  seatsTotal          Int            @default(40) @map("seats_total")
-  seatsAvailable      Int            @default(20) @map("seats_available")
-  imageUrl            String?        @map("image_url")
-  shortDescription    String         @map("short_description")
-  fullDescription     String         @map("full_description")
-  isFeatured          Boolean        @default(false) @map("is_featured")
-  isActive            Boolean        @default(true) @map("is_active")
-  createdAt           DateTime       @default(now()) @map("created_at")
-  updatedAt           DateTime       @updatedAt @map("updated_at")
+  id                 String         @id @default(uuid())
+  name               String
+  slug               String         @unique
+  pilgrimageType     PilgrimageType @map("pilgrimage_type")
+  tier               PackageTier    @default(EXECUTIVE)
+  durationDays       Int            @map("duration_days")
+  durationNights     Int            @map("duration_nights")
+  departureCities    String[]       @default([]) @map("departure_cities")
+  departureDate      DateTime?      @map("departure_date")
+  makkahHotel        String         @map("makkah_hotel")
+  makkahDistance     String         @map("makkah_distance")
+  madinahHotel       String         @map("madinah_hotel")
+  madinahDistance    String         @map("madinah_distance")
+  accommodationBasis String         @map("accommodation_basis")
+  pricePerPerson     Decimal        @map("price_per_person") @db.Decimal(10, 2)
+  currency           String         @default("INR")
+  seatsTotal         Int            @default(40) @map("seats_total")
+  seatsAvailable     Int            @default(20) @map("seats_available")
+  imageUrl           String?        @map("image_url")
+  shortDescription   String         @map("short_description")
+  fullDescription    String         @map("full_description")
+  isFeatured         Boolean        @default(false) @map("is_featured")
+  isActive           Boolean        @default(true) @map("is_active")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
 
   features  PackageFeature[]
   inquiries BookingInquiry[]
@@ -444,13 +454,13 @@ model TravelPackage {
 }
 
 model PackageFeature {
-  id        String  @id @default(uuid())
-  packageId String  @map("package_id")
-  title     String
-  detail    String?
-  iconName  String? @map("icon_name")
+  id         String  @id @default(uuid())
+  packageId  String  @map("package_id")
+  title      String
+  detail     String?
+  iconName   String? @map("icon_name")
   isIncluded Boolean @default(true) @map("is_included")
-  sortOrder Int     @default(0) @map("sort_order")
+  sortOrder  Int     @default(0) @map("sort_order")
 
   travelPackage TravelPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
 
@@ -459,23 +469,23 @@ model PackageFeature {
 }
 
 model BookingInquiry {
-  id                 String         @id @default(uuid())
-  referenceCode      String         @unique @map("reference_code")
-  userId             String?        @map("user_id")
-  packageId          String?        @map("package_id")
-  fullName           String         @map("full_name")
-  email              String
-  phone              String
-  whatsapp           String
-  departureCity      String         @map("departure_city")
-  preferredTravelDate DateTime      @map("preferred_travel_date")
-  travelerCount      Int            @default(1) @map("traveler_count")
-  pilgrimageType     PilgrimageType @map("pilgrimage_type")
-  additionalNotes    String?        @map("additional_notes")
-  status             InquiryStatus  @default(NEW)
-  adminNotes         String?        @map("admin_notes")
-  createdAt          DateTime       @default(now()) @map("created_at")
-  updatedAt          DateTime       @updatedAt @map("updated_at")
+  id                  String         @id @default(uuid())
+  referenceCode       String         @unique @map("reference_code")
+  userId              String?        @map("user_id")
+  packageId           String?        @map("package_id")
+  fullName            String         @map("full_name")
+  email               String
+  phone               String
+  whatsapp            String
+  departureCity       String         @map("departure_city")
+  preferredTravelDate DateTime       @map("preferred_travel_date")
+  travelerCount       Int            @default(1) @map("traveler_count")
+  pilgrimageType      PilgrimageType @map("pilgrimage_type")
+  additionalNotes     String?        @map("additional_notes")
+  status              InquiryStatus  @default(NEW)
+  adminNotes          String?        @map("admin_notes")
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
 
   user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
   travelPackage TravelPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
@@ -536,17 +546,32 @@ model NewsletterSubscriber {
 }
 
 model SiteContent {
-  id          String   @id @default(uuid())
-  key         String   @unique
-  section     String
-  title       String?
-  subtitle    String?
-  body        String?
-  mediaUrl    String?  @map("media_url")
-  metadata    Json?
-  isActive    Boolean  @default(true) @map("is_active")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id        String   @id @default(uuid())
+  key       String   @unique
+  section   String
+  title     String?
+  subtitle  String?
+  body      String?
+  mediaUrl  String?  @map("media_url")
+  metadata  Json?
+  isActive  Boolean  @default(true) @map("is_active")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([section])
   @@map("site_contents")
+}
+
+model OrderEvent {
+  id        String   @id @default(uuid())
+  orderId   String   @map("order_id")
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actor     String
+  action    String
+  before    Json
+  after     Json
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
 }

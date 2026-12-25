@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  MessageCircle,
   Minus,
   Plus,
   ShoppingBag,
@@ -15,6 +14,7 @@ import {
   ArrowRight,
   Truck,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useCart } from "@/components/layout/cart-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -329,7 +329,7 @@ export function CartDrawer() {
                   rel="noopener noreferrer"
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-gold/45 bg-ivory py-2.5 text-xs font-semibold text-forest transition-colors hover:bg-beige-soft"
                 >
-                  <MessageCircle className="h-4 w-4 text-emerald-deep" />
+                  <WhatsAppIcon className="h-4 w-4 text-emerald-deep" />
                   Order Directly via WhatsApp
                 </a>
               </div>

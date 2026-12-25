@@ -15,13 +15,16 @@ const contentSchema = z.object({
 
 export async function POST(req: Request) {
   const admin = await requireAdminUser();
-  if (!admin) {
+  if (admin?.role !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const parsed = contentSchema.safeParse(await req.json());
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid content update" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid content update" },
+      { status: 400 },
+    );
   }
 
   const content = await prisma.siteContent.upsert({

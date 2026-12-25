@@ -58,10 +58,13 @@ export function DhikrCompanionSection() {
   const [target, setTarget] = useState<33 | 99>(33);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setCount(Number(saved) || 0);
-    } catch {}
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) setCount(Number(saved) || 0);
+      } catch {}
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {

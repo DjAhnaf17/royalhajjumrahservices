@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
-import { Instagram, Mail, MapPin, MessageCircle, Phone, User } from "lucide-react";
+import { Instagram, Mail, MapPin, Phone, User } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { siteConfig } from "@/config/site";
 import { InquiryTracker } from "@/components/booking/inquiry-tracker";
 import { BulkOrderForm } from "@/components/shop/bulk-order-form";
@@ -115,7 +116,7 @@ export default function ContactPage() {
                 rel="noopener noreferrer"
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-deep px-5 py-3 text-sm font-semibold text-ivory transition-colors hover:bg-forest"
               >
-                <MessageCircle className="h-4 w-4 text-gold" />
+                <WhatsAppIcon className="h-4 w-4 text-gold" />
                 Chat on WhatsApp Business
               </a>
             </div>

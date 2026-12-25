@@ -10,12 +10,12 @@ export interface StockLine {
 export class InsufficientStockError extends Error {
   constructor(
     public productName: string,
-    public available: number
+    public available: number,
   ) {
     super(
       available > 0
         ? `Only ${available} left of "${productName}".`
-        : `"${productName}" is out of stock.`
+        : `"${productName}" is out of stock.`,
     );
     this.name = "InsufficientStockError";
   }
@@ -48,7 +48,7 @@ async function findInventoryRow(tx: Prisma.TransactionClient, line: StockLine) {
     if (row) return row;
   }
   return tx.inventory.findFirst({
-    where: { productId: line.productId },
+    where: { productId: line.productId, variantId: null },
     orderBy: { quantity: "desc" },
   });
 }
@@ -60,21 +60,25 @@ async function findInventoryRow(tx: Prisma.TransactionClient, line: StockLine) {
  */
 export async function deductStock(
   tx: Prisma.TransactionClient,
-  lines: StockLine[]
+  lines: StockLine[],
 ) {
   for (const line of mergeLines(lines)) {
     const row = await findInventoryRow(tx, line);
     if (!row) throw new InsufficientStockError(line.productName, 0);
 
     const result = await tx.inventory.updateMany({
-      where: { id: row.id, quantity: { gte: line.quantity } },
+      where: {
+        id: row.id,
+        reservedQuantity: row.reservedQuantity,
+        quantity: { gte: line.quantity + (row.reservedQuantity ?? 0) },
+      },
       data: { quantity: { decrement: line.quantity } },
     });
     if (result.count === 0) {
       const fresh = await tx.inventory.findUnique({ where: { id: row.id } });
       throw new InsufficientStockError(
         line.productName,
-        Math.max(0, fresh?.quantity ?? 0)
+        Math.max(0, fresh?.quantity ?? 0),
       );
     }
   }
@@ -83,7 +87,7 @@ export async function deductStock(
 /** Puts an order's stock back, e.g. when it is cancelled or refunded. */
 export async function restoreStock(
   tx: Prisma.TransactionClient,
-  lines: StockLine[]
+  lines: StockLine[],
 ) {
   for (const line of mergeLines(lines)) {
     const row = await findInventoryRow(tx, line);

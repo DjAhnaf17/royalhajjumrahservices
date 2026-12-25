@@ -23,15 +23,18 @@ const packageSchema = z.object({
 
 export async function POST(req: Request) {
   const admin = await requireAdminUser();
-  if (!admin) {
+  if (admin?.role !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const parsed = packageSchema.safeParse(await req.json());
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Invalid travel package payload", details: parsed.error.flatten() },
-      { status: 400 }
+      {
+        error: "Invalid travel package payload",
+        details: parsed.error.flatten(),
+      },
+      { status: 400 },
     );
   }
 
@@ -53,7 +56,7 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   const admin = await requireAdminUser();
-  if (!admin) {
+  if (admin?.role !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

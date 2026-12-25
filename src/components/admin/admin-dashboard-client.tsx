@@ -1,12 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   BarChart3,
   CalendarCheck,
-  ChevronDown,
   FileText,
   Package,
   Search,
@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 interface AdminProps {
+  isAdmin: boolean;
   stats: {
     totalOrders: number;
     totalProducts: number;
@@ -29,26 +30,8 @@ interface AdminProps {
     id: string;
     orderNumber: string;
     customerName: string;
-    customerEmail: string;
-    customerPhone: string;
-    shippingAddress: string;
-    notes: string | null;
-    subtotal: number;
-    shippingFee: number;
-    discountAmount: number;
     totalAmount: number;
     status: string;
-    paymentStatus: string;
-    trackingNumber: string | null;
-    createdAt: string;
-    items: {
-      id: string;
-      productName: string;
-      variantName: string | null;
-      quantity: number;
-      unitPrice: number;
-      lineTotal: number;
-    }[];
   }[];
   products: AdminProduct[];
   categories: { id: string; name: string }[];
@@ -84,25 +67,6 @@ interface AdminProduct {
   isActive: boolean;
 }
 
-type AdminOrder = AdminProps["orders"][number];
-
-const ORDER_STATUSES = [
-  "PENDING",
-  "CONFIRMED",
-  "PROCESSING",
-  "SHIPPED",
-  "DELIVERED",
-  "CANCELLED",
-  "REFUNDED",
-];
-const PAYMENT_STATUSES = [
-  "PENDING",
-  "AUTHORIZED",
-  "CAPTURED",
-  "FAILED",
-  "REFUNDED",
-];
-
 function stockBadge(p: AdminProduct) {
   if (p.stock <= 0) return <Badge variant="destructive">Out of stock</Badge>;
   if (p.stock <= p.lowStockThreshold)
@@ -112,7 +76,8 @@ function stockBadge(p: AdminProduct) {
 
 export function AdminDashboardClient({
   stats,
-  orders: initialOrders,
+  orders,
+  isAdmin,
   products,
   categories,
   inquiries: initialInquiries,
@@ -121,7 +86,7 @@ export function AdminDashboardClient({
   const [tab, setTab] = useState<
     "overview" | "products" | "orders" | "travel" | "content"
   >("overview");
-  const [orders, setOrders] = useState(initialOrders);
+
   const [inquiries, setInquiries] = useState(initialInquiries);
   const [feedback, setFeedback] = useState("");
 
@@ -132,7 +97,7 @@ export function AdminDashboardClient({
     description: "",
     price: "",
     imageUrl: "/images/products/ihram-cotton.jpg",
-    stockQuantity: "25",
+    stockQuantity: "0",
   });
 
   const [heroForm, setHeroForm] = useState({
@@ -146,11 +111,8 @@ export function AdminDashboardClient({
   const [stockFilter, setStockFilter] = useState<
     "all" | "low" | "out" | "hidden"
   >("all");
-  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
-  const [busyOrder, setBusyOrder] = useState<string | null>(null);
-
   const lowStock = products.filter(
-    (p) => p.isActive && p.stock <= p.lowStockThreshold
+    (p) => p.isActive && p.stock <= p.lowStockThreshold,
   );
 
   const visibleProducts = products.filter((p) => {
@@ -164,39 +126,9 @@ export function AdminDashboardClient({
     return true;
   });
 
-  const updateOrder = async (
-    orderId: string,
-    changes: Partial<
-      Pick<AdminOrder, "status" | "paymentStatus" | "trackingNumber">
-    >
-  ) => {
-    setFeedback("");
-    setBusyOrder(orderId);
-    try {
-      const res = await fetch("/api/admin/orders", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId, ...changes }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setFeedback(data.error || "Unable to update the order.");
-        return;
-      }
-      setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, ...changes } : o))
-      );
-      setFeedback("Order updated.");
-      // Status changes can move stock, so reload product figures.
-      if (changes.status) router.refresh();
-    } finally {
-      setBusyOrder(null);
-    }
-  };
-
   const handleInquiryStatusChange = async (
     inquiryId: string,
-    status: string
+    status: string,
   ) => {
     setFeedback("");
     const res = await fetch("/api/admin/inquiries", {
@@ -206,7 +138,7 @@ export function AdminDashboardClient({
     });
     if (res.ok) {
       setInquiries((prev) =>
-        prev.map((i) => (i.id === inquiryId ? { ...i, status } : i))
+        prev.map((i) => (i.id === inquiryId ? { ...i, status } : i)),
       );
       setFeedback("Inquiry status updated.");
     }
@@ -231,7 +163,7 @@ export function AdminDashboardClient({
         description: "",
         price: "",
         imageUrl: "/images/products/ihram-cotton.jpg",
-        stockQuantity: "25",
+        stockQuantity: "0",
       });
     } else {
       setFeedback(data.error || "Failed to create product.");
@@ -255,7 +187,7 @@ export function AdminDashboardClient({
       }),
     });
     setFeedback(
-      res.ok ? "Hero media settings saved." : "Unable to update hero settings."
+      res.ok ? "Hero media settings saved." : "Unable to update hero settings.",
     );
   };
 
@@ -272,6 +204,19 @@ export function AdminDashboardClient({
       {/* Tab Navigation */}
       <div className="flex flex-wrap gap-2 border-b border-border pb-4">
         {navItems.map((item) => {
+          if (item.id === "orders")
+            return (
+              <Link
+                key={item.id}
+                className="flex items-center gap-2 rounded-xl border bg-white px-4 py-2 text-sm"
+                href="/admin/orders"
+              >
+                <ShoppingCart size={16} />
+                Orders
+              </Link>
+            );
+          if (!isAdmin && ["products", "content"].includes(item.id))
+            return null;
           const Icon = item.icon;
           const active = tab === item.id;
           return (
@@ -304,7 +249,7 @@ export function AdminDashboardClient({
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-border bg-white p-6">
               <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                Total Revenue
+                Collected revenue
               </div>
               <div className="mt-2 font-serif text-3xl font-bold text-forest">
                 {formatCurrency(stats.totalRevenue)}
@@ -510,7 +455,7 @@ export function AdminDashboardClient({
             </div>
             <p className="text-xs text-muted-foreground">
               Stock goes down automatically when a customer orders and comes
-              back when you cancel or refund the order.
+              back on cancellation or approved restocking.
             </p>
             <div className="divide-y divide-border">
               {visibleProducts.length === 0 && (
@@ -534,97 +479,6 @@ export function AdminDashboardClient({
       )}
 
       {/* ORDERS */}
-      {tab === "orders" && (
-        <div className="rounded-2xl border border-border bg-white p-6 space-y-4">
-          <h2 className="font-serif text-xl font-semibold text-forest">
-            Order Management ({orders.length})
-          </h2>
-          {orders.length === 0 && (
-            <p className="text-sm text-muted-foreground">No orders yet.</p>
-          )}
-          <div className="divide-y divide-border">
-            {orders.map((o) => {
-              const open = expandedOrder === o.id;
-              const busy = busyOrder === o.id;
-              return (
-                <div key={o.id} className="py-4 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setExpandedOrder(open ? null : o.id)}
-                      className="flex items-start gap-2 text-left cursor-pointer"
-                      aria-expanded={open}
-                    >
-                      <ChevronDown
-                        className={`mt-0.5 h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-                      />
-                      <div>
-                        <div className="font-mono font-bold text-forest">
-                          {o.orderNumber}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {o.customerName} ({o.customerEmail}) ·{" "}
-                          {new Date(o.createdAt).toLocaleString("en-IN")}
-                        </div>
-                      </div>
-                    </button>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-semibold">
-                        {formatCurrency(o.totalAmount)}
-                      </span>
-                      <label className="flex items-center gap-1 text-xs text-muted-foreground">
-                        Order
-                        <select
-                          value={o.status}
-                          disabled={busy}
-                          onChange={(e) =>
-                            updateOrder(o.id, { status: e.target.value })
-                          }
-                          className="h-9 rounded-lg border border-border bg-ivory px-2.5 text-xs font-medium text-charcoal"
-                        >
-                          {ORDER_STATUSES.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="flex items-center gap-1 text-xs text-muted-foreground">
-                        Payment
-                        <select
-                          value={o.paymentStatus}
-                          disabled={busy}
-                          onChange={(e) =>
-                            updateOrder(o.id, { paymentStatus: e.target.value })
-                          }
-                          className="h-9 rounded-lg border border-border bg-ivory px-2.5 text-xs font-medium text-charcoal"
-                        >
-                          {PAYMENT_STATUSES.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                  </div>
-
-                  {open && (
-                    <OrderDetails
-                      order={o}
-                      busy={busy}
-                      onSaveTracking={(trackingNumber) =>
-                        updateOrder(o.id, { trackingNumber })
-                      }
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* HAJJ & UMRAH INQUIRIES & PACKAGES */}
       {tab === "travel" && (
         <div className="space-y-8">
@@ -749,7 +603,7 @@ function ProductStockRow({
 }) {
   const [price, setPrice] = useState(String(product.price));
   const [compareAt, setCompareAt] = useState(
-    product.compareAtPrice ? String(product.compareAtPrice) : ""
+    product.compareAtPrice ? String(product.compareAtPrice) : "",
   );
   const [stock, setStock] = useState(String(product.stock));
   const [threshold, setThreshold] = useState(String(product.lowStockThreshold));
@@ -788,10 +642,14 @@ function ProductStockRow({
       {
         price: Number(price),
         compareAtPrice: compareAt === "" ? null : Number(compareAt),
-        stockQuantity: Number(stock),
-        lowStockThreshold: Number(threshold),
+        ...(Number(stock) !== product.stock
+          ? { stockQuantity: Number(stock), expectedStock: product.stock }
+          : {}),
+        ...(Number(threshold) !== product.lowStockThreshold
+          ? { lowStockThreshold: Number(threshold) }
+          : {}),
       },
-      `Saved ${product.name}.`
+      `Saved ${product.name}.`,
     );
   };
 
@@ -874,7 +732,7 @@ function ProductStockRow({
               { isActive: !product.isActive },
               product.isActive
                 ? `${product.name} is now hidden from the shop.`
-                : `${product.name} is now visible in the shop.`
+                : `${product.name} is now visible in the shop.`,
             )
           }
         >
@@ -882,98 +740,5 @@ function ProductStockRow({
         </Button>
       </div>
     </form>
-  );
-}
-
-function OrderDetails({
-  order,
-  busy,
-  onSaveTracking,
-}: {
-  order: AdminOrder;
-  busy: boolean;
-  onSaveTracking: (trackingNumber: string) => void;
-}) {
-  const [tracking, setTracking] = useState(order.trackingNumber ?? "");
-
-  return (
-    <div className="mt-4 ml-6 grid gap-6 rounded-xl bg-ivory p-4 lg:grid-cols-2">
-      <div className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Items
-        </h3>
-        {order.items.map((item) => (
-          <div key={item.id} className="flex justify-between gap-4">
-            <span>
-              {item.productName}
-              {item.variantName && item.variantName !== "Standard"
-                ? ` (${item.variantName})`
-                : ""}{" "}
-              × {item.quantity}
-            </span>
-            <span className="font-medium">
-              {formatCurrency(item.lineTotal)}
-            </span>
-          </div>
-        ))}
-        <div className="space-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
-          <div className="flex justify-between">
-            <span>Subtotal</span>
-            <span>{formatCurrency(order.subtotal)}</span>
-          </div>
-          {order.discountAmount > 0 && (
-            <div className="flex justify-between">
-              <span>Discount</span>
-              <span>−{formatCurrency(order.discountAmount)}</span>
-            </div>
-          )}
-          <div className="flex justify-between">
-            <span>Shipping</span>
-            <span>
-              {order.shippingFee > 0
-                ? formatCurrency(order.shippingFee)
-                : "Free"}
-            </span>
-          </div>
-          <div className="flex justify-between font-semibold text-forest">
-            <span>Total</span>
-            <span>{formatCurrency(order.totalAmount)}</span>
-          </div>
-        </div>
-      </div>
-      <div className="space-y-3">
-        <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Customer
-          </h3>
-          <p>{order.customerName}</p>
-          <p className="text-muted-foreground">
-            {order.customerEmail} · {order.customerPhone}
-          </p>
-          <p className="text-muted-foreground">{order.shippingAddress}</p>
-          {order.notes && (
-            <p className="mt-1 text-muted-foreground">Note: {order.notes}</p>
-          )}
-        </div>
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSaveTracking(tracking.trim());
-          }}
-        >
-          <Input
-            value={tracking}
-            onChange={(e) => setTracking(e.target.value)}
-            placeholder="Courier tracking number"
-            maxLength={100}
-            className="h-9 text-sm"
-          />
-          <Button type="submit" size="sm" disabled={busy}>
-            Save
-          </Button>
-        </form>
-      </div>
-    </div>
   );
 }

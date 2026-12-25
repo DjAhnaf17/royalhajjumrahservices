@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, MessageCircle, Send } from "lucide-react";
+import { CheckCircle2, Send } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import type { TravelPackageData } from "@/types";
 import { siteConfig } from "@/config/site";
 import { Button } from "@/components/ui/button";
@@ -103,7 +104,7 @@ export function BookingInquiryForm({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <MessageCircle className="h-4 w-4" />
+              <WhatsAppIcon className="h-4 w-4" />
               Continue on WhatsApp
             </a>
           </Button>
@@ -319,7 +320,7 @@ export function BookingInquiryForm({
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 text-sm font-medium text-emerald-deep hover:underline"
         >
-          <MessageCircle className="h-4 w-4 text-gold-dark" />
+          <WhatsAppIcon className="h-4 w-4 text-gold-dark" />
           Prefer WhatsApp? Chat directly
         </a>
       </div>

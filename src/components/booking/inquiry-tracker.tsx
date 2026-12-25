@@ -34,7 +34,7 @@ export function InquiryTracker() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [inquiryResult, setInquiryResult] = useState<TrackedInquiry | null>(
-    null
+    null,
   );
   const [orderResult, setOrderResult] = useState<TrackedOrder | null>(null);
 
@@ -49,13 +49,19 @@ export function InquiryTracker() {
       const endpoint =
         mode === "inquiry"
           ? `/api/inquiries?reference=${encodeURIComponent(
-              reference.trim()
+              reference.trim(),
             )}&email=${encodeURIComponent(email.trim())}`
-          : `/api/orders/track?orderNumber=${encodeURIComponent(
-              reference.trim()
-            )}&email=${encodeURIComponent(email.trim())}`;
-
-      const res = await fetch(endpoint);
+          : "/api/orders/track";
+      const res = await fetch(
+        endpoint,
+        mode === "inquiry"
+          ? undefined
+          : {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ orderNumber: reference, email }),
+            },
+      );
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Unable to find matching record.");
@@ -139,7 +145,12 @@ export function InquiryTracker() {
             placeholder="you@example.com"
           />
         </div>
-        <Button type="submit" variant="outline" className="w-full" disabled={loading}>
+        <Button
+          type="submit"
+          variant="outline"
+          className="w-full"
+          disabled={loading}
+        >
           <Search className="h-4 w-4" />
           {loading ? "Checking..." : "Check Status"}
         </Button>

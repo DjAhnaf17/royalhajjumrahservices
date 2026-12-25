@@ -34,13 +34,17 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/account");
+      router.push(
+        new URLSearchParams(window.location.search).get("redirect") === "/admin"
+          ? "/admin"
+          : "/account",
+      );
       router.refresh();
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Supabase Auth is not configured yet in environment variables."
+          : "Supabase Auth is not configured yet in environment variables.",
       );
       setLoading(false);
     }
@@ -61,7 +65,7 @@ export default function LoginPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Supabase Auth is not configured yet."
+          : "Supabase Auth is not configured yet.",
       );
     }
   };
@@ -124,7 +128,12 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <Button type="submit" size="lg" className="w-full" disabled={loading}>
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              disabled={loading}
+            >
               {loading ? "Signing In..." : "Sign In"}
             </Button>
           </form>

@@ -22,7 +22,9 @@ const inquirySchema = z.object({
 
 function isDatabaseConfigured(): boolean {
   const url = process.env.DATABASE_URL;
-  return Boolean(url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]"));
+  return Boolean(
+    url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]"),
+  );
 }
 
 export async function POST(req: Request) {
@@ -44,7 +46,7 @@ export async function POST(req: Request) {
           error: parsed.error.issues[0]?.message || "Invalid inquiry details.",
           details: parsed.error.flatten(),
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -55,11 +57,16 @@ export async function POST(req: Request) {
     if (Number.isNaN(travelDate.getTime())) {
       return NextResponse.json(
         { error: "Please provide a valid preferred travel date." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    if (isDatabaseConfigured()) {
+    if (!isDatabaseConfigured())
+      return NextResponse.json(
+        { error: "Storage unavailable. Please retry later." },
+        { status: 503 },
+      );
+    {
       const user = await getCurrentUser();
       await prisma.bookingInquiry.create({
         data: {
@@ -100,7 +107,7 @@ export async function POST(req: Request) {
     console.error("Booking inquiry error:", error);
     return NextResponse.json(
       { error: "Unable to submit inquiry at the moment." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -113,14 +120,14 @@ export async function GET(req: Request) {
   if (!reference || !email) {
     return NextResponse.json(
       { error: "Reference code and email are required." },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       { error: "Tracking lookup requires an active PostgreSQL connection." },
-      { status: 503 }
+      { status: 503 },
     );
   }
 
@@ -137,7 +144,7 @@ export async function GET(req: Request) {
   if (!inquiry) {
     return NextResponse.json(
       { error: "No matching booking inquiry found." },
-      { status: 404 }
+      { status: 404 },
     );
   }
 

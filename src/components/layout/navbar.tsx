@@ -93,6 +93,14 @@ export function Navbar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [liveResults, setLiveResults] = useState<ProductCardData[]>([]);
   const [searching, setSearching] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setMobileOpen(false);
+    setMegaOpen(false);
+    setSearchOpen(false);
+  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 28);
@@ -116,12 +124,6 @@ export function Navbar() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
-
-  useEffect(() => {
-    setMobileOpen(false);
-    setMegaOpen(false);
-    setSearchOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!searchOpen) return;

@@ -1,0 +1,148 @@
+import { it, expect, vi } from "vitest";
+import { PrismaClient, type Prisma } from "@prisma/client";
+import { paymentActions, transitions } from "@/lib/order-policy";
+import { searchOrders } from "@/lib/order-search";
+import { PATCH } from "@/app/api/admin/orders/route";
+import { POST } from "@/app/api/orders/create/route";
+const ctx = vi.hoisted(() => ({
+  role: "",
+  db: null as Prisma.TransactionClient | null,
+}));
+vi.mock("@/lib/prisma", () => ({
+  prisma: new Proxy(
+    {},
+    {
+      get(_, key) {
+        if (!ctx.db) throw Error("No test transaction");
+        if (key === "$transaction")
+          return (fn: (t: Prisma.TransactionClient) => Promise<unknown>) =>
+            fn(ctx.db!);
+        return Reflect.get(ctx.db, key);
+      },
+    },
+  ),
+}));
+vi.mock("@/lib/auth", () => ({
+  getCurrentUser: async () => null,
+  requireAdminUser: async () =>
+    ctx.role ? { email: "test@example.invalid", role: ctx.role } : null,
+}));
+vi.mock("@/lib/revalidate-catalog", () => ({ revalidateCatalog: () => {} }));
+const patch = (data: object) =>
+  PATCH(
+    new Request("http://localhost", {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  );
+const payment = {
+  action: "payment",
+  paymentStatus: "CAPTURED",
+  confirmed: true,
+};
+it("blocks unauthenticated updates", async () => {
+  ctx.role = "";
+  expect((await patch({})).status).toBe(401);
+});
+it("blocks staff collections and cancellations", async () => {
+  ctx.role = "STAFF";
+  for (const data of [payment, { action: "status", status: "CANCELLED" }])
+    expect((await patch({ ...data, orderId: "one", revision: 0 })).status).toBe(
+      403,
+    );
+});
+it("prevents payment replay and invalid fulfilment transitions", () => {
+  expect(paymentActions("DELIVERED", "PENDING")).toContain("CAPTURED");
+  expect(paymentActions("DELIVERED", "CAPTURED")).toEqual([]);
+  expect(paymentActions("CANCELLED", "PENDING")).toEqual([]);
+  expect(transitions.CANCELLED).toEqual([]);
+  expect(transitions.CONFIRMED).not.toContain("DELIVERED");
+});
+it("filters order dates using Indian midnight", () => {
+  expect(
+    searchOrders(new URLSearchParams("from=2026-12-25")).where.createdAt,
+  ).toMatchObject({ gte: new Date("2026-12-24T18:30:00Z") });
+});
+it.runIf(process.env.ROYAL_DEV_ROLLBACK === "1")(
+  "saves one order, records full payment and restores stock once",
+  async () => {
+    const db = new PrismaClient();
+    const rollback = new Error("intentional rollback");
+    const key = crypto.randomUUID();
+    try {
+      await db.$transaction(
+        async (tx) => {
+          ctx.db = tx;
+          ctx.role = "ADMIN";
+          const category = await tx.productCategory.create({
+            data: { name: key, slug: key },
+          });
+          const product = await tx.product.create({
+            data: {
+              name: key,
+              slug: key,
+              categoryId: category.id,
+              price: 900,
+              description: key,
+              inventory: { create: { quantity: 3 } },
+            },
+          });
+          const place = () =>
+            POST(
+              new Request("http://localhost", {
+                method: "POST",
+                headers: { "idempotency-key": key },
+                body: JSON.stringify({
+                  customerName: "Test Order",
+                  customerEmail: "checkout@example.invalid",
+                  customerPhone: "0000000000",
+                  shippingAddress: {
+                    addressLine1: "Test",
+                    city: "Test",
+                    state: "Test",
+                    postalCode: "000000",
+                  },
+                  items: [{ productId: product.id, slug: key, quantity: 2 }],
+                  paymentMethod: "COD",
+                }),
+              }),
+            );
+          const first = await place();
+          expect(first.status).toBe(200);
+          const { orderNumber } = await first.json();
+          expect((await (await place()).json()).orderNumber).toBe(orderNumber);
+          const { id: orderId } = await tx.order.findUniqueOrThrow({
+            where: { orderNumber },
+          });
+          const stock = async () =>
+            (
+              await tx.inventory.findFirstOrThrow({
+                where: { productId: product.id },
+              })
+            ).quantity;
+          expect(await stock()).toBe(1);
+          const change = (revision: number, data: object) =>
+            patch({ orderId, revision, ...data }).then((r) => r.status);
+          expect(await change(0, payment)).toBe(200);
+          expect(await change(1, payment)).toBe(409);
+          const cancel = { action: "status", status: "CANCELLED" };
+          expect(await change(1, cancel)).toBe(200);
+          expect(await change(1, cancel)).toBe(409);
+          expect(await stock()).toBe(3);
+          expect(
+            await change(2, { ...payment, paymentStatus: "REFUNDED" }),
+          ).toBe(200);
+          expect(await tx.orderEvent.count({ where: { orderId } })).toBe(4);
+          throw rollback;
+        },
+        { timeout: 60000, maxWait: 15000 },
+      );
+    } catch (e) {
+      if (e !== rollback) throw e;
+    } finally {
+      ctx.db = null;
+      await db.$disconnect();
+    }
+  },
+  90000,
+);

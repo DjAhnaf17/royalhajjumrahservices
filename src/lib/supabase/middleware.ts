@@ -21,12 +21,14 @@ export async function updateSession(request: NextRequest) {
           name: string;
           value: string;
           options?: CookieOptions;
-        }[]
+        }[],
       ) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        cookiesToSet.forEach(({ name, value }) =>
+          request.cookies.set(name, value),
+        );
         supabaseResponse = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, options)
+          supabaseResponse.cookies.set(name, value, options),
         );
       },
     },
@@ -40,9 +42,16 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  if (!user && (pathname.startsWith("/account") || pathname.startsWith("/admin"))) {
+  if (
+    !user &&
+    (pathname.startsWith("/account") ||
+      pathname === "/admin" ||
+      pathname.startsWith("/admin/"))
+  ) {
     const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
+    loginUrl.pathname = pathname.startsWith("/admin")
+      ? "/admin-login"
+      : "/login";
     loginUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(loginUrl);
   }

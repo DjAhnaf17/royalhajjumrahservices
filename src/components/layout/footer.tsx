@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
-import { Instagram, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Instagram, Mail, MapPin, Phone } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { siteConfig } from "@/config/site";
 import { BrandEmblem } from "@/components/layout/navbar";
 
@@ -42,7 +43,7 @@ export function Footer() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl border border-gold/40 bg-emerald-deep/70 px-4 py-2.5 text-sm font-medium text-ivory transition-colors hover:bg-emerald-deep hover:border-gold"
             >
-              <MessageCircle className="h-4 w-4 text-gold" />
+              <WhatsAppIcon className="h-4 w-4 text-gold" />
               Chat on WhatsApp Store Desk
             </a>
           </div>

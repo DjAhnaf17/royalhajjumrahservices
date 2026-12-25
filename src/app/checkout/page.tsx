@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, ShieldCheck, Truck } from "lucide-react";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 export default function CheckoutPage() {
+  const token = useRef("");
   const router = useRouter();
   const {
     items,
@@ -81,9 +82,13 @@ export default function CheckoutPage() {
         })),
       });
 
+      token.current ||= crypto.randomUUID();
       const res = await fetch("/api/orders/create", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Idempotency-Key": token.current,
+          "Content-Type": "application/json",
+        },
         body: requestBody,
       });
       const data = await res.json();
@@ -366,9 +371,7 @@ export default function CheckoutPage() {
 
               <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
                 <ShieldCheck className="h-4 w-4 text-emerald-deep" />
-                <span>
-                  Prices verified at checkout
-                </span>
+                <span>Prices verified at checkout</span>
               </div>
             </div>
           </aside>

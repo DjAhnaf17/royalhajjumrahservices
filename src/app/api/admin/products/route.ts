@@ -13,7 +13,7 @@ const createProductSchema = z.object({
     .max(160)
     .regex(
       /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      "Use lowercase letters, numbers and dashes"
+      "Use lowercase letters, numbers and dashes",
     ),
   subtitle: z.string().max(250).optional(),
   description: z.string().min(5),
@@ -26,7 +26,7 @@ const createProductSchema = z.object({
 
 export async function GET() {
   const admin = await requireAdminUser();
-  if (!admin) {
+  if (admin?.role !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -44,7 +44,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const admin = await requireAdminUser();
-  if (!admin) {
+  if (admin?.role !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
           : "Invalid product data",
         details: parsed.error.flatten(),
       },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -74,54 +74,58 @@ export async function POST(req: Request) {
   if (slugTaken) {
     return NextResponse.json(
       { error: `The slug "${data.slug}" is already used by another product.` },
-      { status: 409 }
+      { status: 409 },
     );
   }
 
-  const created = await prisma.product.create({
-    data: {
-      categoryId: data.categoryId,
-      name: data.name,
-      slug: data.slug,
-      subtitle: data.subtitle ?? null,
-      description: data.description,
-      price: data.price,
-      compareAtPrice: data.compareAtPrice ?? null,
-      isFeatured: data.isFeatured,
-      images: {
-        create: {
-          url: data.imageUrl,
-          altText: data.name,
-          isPrimary: true,
-          sortOrder: 0,
-        },
-      },
-      variants: {
-        create: {
-          sku,
-          name: "Standard",
-          isDefault: true,
-        },
-      },
-    },
-    include: { variants: true },
-  });
-
-  if (created.variants[0]) {
-    await prisma.inventory.create({
+  const created = await prisma.$transaction(async (tx) => {
+    const created = await tx.product.create({
       data: {
-        productId: created.id,
-        variantId: created.variants[0].id,
-        quantity: data.stockQuantity,
+        categoryId: data.categoryId,
+        name: data.name,
+        slug: data.slug,
+        subtitle: data.subtitle ?? null,
+        description: data.description,
+        price: data.price,
+        compareAtPrice: data.compareAtPrice ?? null,
+        isFeatured: data.isFeatured,
+        images: {
+          create: {
+            url: data.imageUrl,
+            altText: data.name,
+            isPrimary: true,
+            sortOrder: 0,
+          },
+        },
+        variants: {
+          create: {
+            sku,
+            name: "Standard",
+            isDefault: true,
+          },
+        },
       },
+      include: { variants: true },
     });
-  }
 
+    if (created.variants[0]) {
+      await tx.inventory.create({
+        data: {
+          productId: created.id,
+          variantId: created.variants[0].id,
+          quantity: data.stockQuantity,
+        },
+      });
+    }
+
+    return created;
+  });
   revalidateCatalog();
   return NextResponse.json({ product: created }, { status: 201 });
 }
 
 const updateProductSchema = z.object({
+  expectedStock: z.number().int().optional(),
   productId: z.string().min(1),
   isActive: z.boolean().optional(),
   price: z.coerce.number().positive().max(10_000_000).optional(),
@@ -137,17 +141,17 @@ const updateProductSchema = z.object({
 
 export async function PATCH(req: Request) {
   const admin = await requireAdminUser();
-  if (!admin) {
+  if (admin?.role !== "ADMIN") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const parsed = updateProductSchema.safeParse(
-    await req.json().catch(() => null)
+    await req.json().catch(() => null),
   );
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Invalid update payload" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -168,6 +172,23 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Product not found" }, { status: 404 });
   }
 
+  if (
+    product.inventory.length > 1 &&
+    (stockQuantity !== undefined || lowStockThreshold !== undefined)
+  )
+    return NextResponse.json(
+      { error: "Adjust individual variants in inventory." },
+      { status: 409 },
+    );
+  if (
+    stockQuantity !== undefined &&
+    (parsed.data.expectedStock !== (product.inventory[0]?.quantity ?? 0) ||
+      stockQuantity < (product.inventory[0]?.reservedQuantity ?? 0))
+  )
+    return NextResponse.json(
+      { error: "Check reserved stock and refresh." },
+      { status: 409 },
+    );
   const finalPrice = price ?? Number(product.price);
   const finalCompareAt =
     compareAtPrice !== undefined
@@ -178,7 +199,7 @@ export async function PATCH(req: Request) {
   if (finalCompareAt !== null && finalCompareAt <= finalPrice) {
     return NextResponse.json(
       { error: "The original price must be higher than the selling price." },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -209,19 +230,12 @@ export async function PATCH(req: Request) {
 
       if (row) {
         await tx.inventory.update({
-          where: { id: row.id },
+          where: { id: row.id, updatedAt: row.updatedAt },
           data: {
             ...(stockQuantity !== undefined ? { quantity: stockQuantity } : {}),
             ...(lowStockThreshold !== undefined ? { lowStockThreshold } : {}),
           },
         });
-        // Any extra rows would make the shop show more stock than the admin set.
-        if (stockQuantity !== undefined) {
-          await tx.inventory.updateMany({
-            where: { productId, id: { not: row.id } },
-            data: { quantity: 0 },
-          });
-        }
       } else {
         await tx.inventory.create({
           data: {
@@ -233,7 +247,7 @@ export async function PATCH(req: Request) {
         });
       }
     },
-    { maxWait: 10_000, timeout: 20_000 }
+    { maxWait: 10_000, timeout: 20_000 },
   );
 
   revalidateCatalog();

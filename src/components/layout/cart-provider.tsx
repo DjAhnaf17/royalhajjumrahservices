@@ -58,19 +58,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const savedCart = localStorage.getItem(CART_STORAGE_KEY);
-      const savedWishlist = localStorage.getItem(WISHLIST_STORAGE_KEY);
-      const savedRecent = localStorage.getItem(RECENT_STORAGE_KEY);
-      if (savedCart) setItems(JSON.parse(savedCart));
-      if (savedWishlist) setWishlistIds(JSON.parse(savedWishlist));
-      if (savedRecent) setRecentlyViewedIds(JSON.parse(savedRecent));
-      localStorage.removeItem(CURRENCY_STORAGE_KEY);
-    } catch {
-      // Ignore storage parse failures
-    } finally {
-      setHydrated(true);
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        const savedCart = localStorage.getItem(CART_STORAGE_KEY);
+        const savedWishlist = localStorage.getItem(WISHLIST_STORAGE_KEY);
+        const savedRecent = localStorage.getItem(RECENT_STORAGE_KEY);
+        if (savedCart) setItems(JSON.parse(savedCart));
+        if (savedWishlist) setWishlistIds(JSON.parse(savedWishlist));
+        if (savedRecent) setRecentlyViewedIds(JSON.parse(savedRecent));
+        localStorage.removeItem(CURRENCY_STORAGE_KEY);
+      } catch {
+        // Ignore storage parse failures
+      } finally {
+        setHydrated(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {

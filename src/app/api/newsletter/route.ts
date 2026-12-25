@@ -15,16 +15,21 @@ export async function POST(req: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || "Invalid email." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const url = process.env.DATABASE_URL;
     const dbReady = Boolean(
-      url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]")
+      url && !url.includes("[PROJECT_REF]") && !url.includes("[PASSWORD]"),
     );
 
-    if (dbReady) {
+    if (!dbReady)
+      return NextResponse.json(
+        { error: "Storage unavailable. Please retry later." },
+        { status: 503 },
+      );
+    {
       await prisma.newsletterSubscriber.upsert({
         where: { email: parsed.data.email.toLowerCase() },
         update: { isSubscribed: true },
@@ -43,7 +48,7 @@ export async function POST(req: Request) {
     console.error("Newsletter error:", error);
     return NextResponse.json(
       { error: "Unable to process subscription right now." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

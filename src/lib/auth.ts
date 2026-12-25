@@ -35,8 +35,8 @@ export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
 
     if (!dbUser) {
       dbUser = await prisma.user.upsert({
-        where: { email: user.email },
-        update: { supabaseId: user.id },
+        where: { supabaseId: user.id },
+        update: {},
         create: {
           supabaseId: user.id,
           email: user.email,
