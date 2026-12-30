@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { getProductCategories, getProducts } from "@/services/catalog.service";
 import { ShopCatalogClient } from "@/components/shop/shop-catalog-client";
@@ -38,12 +39,29 @@ export default async function ShopPage({
           </p>
         </header>
 
-        <ShopCatalogClient
-          initialProducts={products}
-          categories={categories}
-          initialCategory={params.category || "all"}
-          initialQuery={params.q || ""}
-        />
+        {products.length ? (
+          <ShopCatalogClient
+            initialProducts={products}
+            categories={categories}
+            initialCategory={params.category || "all"}
+            initialQuery={params.q || ""}
+          />
+        ) : (
+          <section className="rounded-3xl border border-border bg-white px-6 py-12 text-center">
+            <h2 className="font-serif text-2xl font-semibold text-forest">
+              No products are available online right now
+            </h2>
+            <p className="mt-3 text-muted-foreground">
+              Looking for a particular item? Contact us to check availability.
+            </p>
+            <Link
+              href="/contact"
+              className="mt-6 inline-block rounded-full bg-forest px-6 py-3 font-semibold text-ivory"
+            >
+              Contact the store
+            </Link>
+          </section>
+        )}
       </div>
     </div>
   );

@@ -1,0 +1,10 @@
+# The store uses hosted environment variables and optimized public images.
+.env*
+inventory-review
+inventory-review/**
+assets
+assets/**
+supabase/.temp
+*.tsbuildinfo
+*.xls
+*.xlsx

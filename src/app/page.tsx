@@ -34,9 +34,13 @@ export default async function HomePage() {
       <PrayerTimesWidget />
       <WelcomeSection />
       <ServicesSection />
-      <FeaturedProductsSection products={products} categories={categories} />
-      <CustomKitBuilder products={products} />
-      <PackingChecklistSection products={products} />
+      {products.length > 0 && (
+        <>
+          <FeaturedProductsSection products={products} categories={categories} />
+          <CustomKitBuilder products={products} />
+          <PackingChecklistSection products={products} />
+        </>
+      )}
       <DestinationsSection />
       <PilgrimageJourneySection />
       <DhikrCompanionSection />

@@ -73,17 +73,35 @@ function Photos({
               uploading(true);
               try {
                 for (const file of files) {
+                  if (file.size > 4_200_000) {
+                    throw new Error(
+                      `"${file.name}" is over 4 MB. Please resize or compress it first.`
+                    );
+                  }
                   const res = await fetch("/api/admin/photos", {
                     method: "POST",
-                    headers: { "Content-Type": file.type },
+                    headers: { "Content-Type": file.type || "image/jpeg" },
                     body: file,
                   });
-                  if (!res.ok) throw Error();
+                  if (!res.ok) {
+                    const data = await res.json().catch(() => null);
+                    throw new Error(
+                      data?.error || "Upload failed. Check image size and format."
+                    );
+                  }
                   uploaded.push((await res.json()).url);
                 }
-                set("");
-              } catch {
-                set("Upload failed. Check image size and format.");
+                set(
+                  uploaded.length === 1
+                    ? "Photo uploaded."
+                    : `${uploaded.length} photos uploaded.`
+                );
+              } catch (err) {
+                set(
+                  err instanceof Error
+                    ? err.message
+                    : "Upload failed. Check image size and format."
+                );
               }
               uploading(false);
               if (uploaded.length) change([...images, ...uploaded]);
@@ -239,9 +257,13 @@ export function Editor({
             />
           </label>
           <label>
-            Description
+            Description{" "}
+            <small className="font-normal text-muted-foreground">
+              (required to publish)
+            </small>
             <textarea
-              rows={3}
+              rows={4}
+              placeholder="Material, dimensions, care instructions, and what is included…"
               value={p.description}
               onChange={(e) => patch({ description: e.target.value })}
             />

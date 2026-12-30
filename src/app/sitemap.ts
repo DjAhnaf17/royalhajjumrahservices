@@ -1,8 +1,10 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
-import { SAMPLE_PRODUCTS } from "@/lib/sample-data";
+import { getProducts } from "@/services/catalog.service";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 300;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = [
     "",
     "/shop",
@@ -23,7 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: route === "" ? 1 : 0.8,
   }));
 
-  const productRoutes = SAMPLE_PRODUCTS.map((p) => ({
+  const productRoutes = (await getProducts()).map((p) => ({
     url: `${siteConfig.url}/products/${p.slug}`,
     lastModified: new Date(),
     changeFrequency: "weekly" as const,

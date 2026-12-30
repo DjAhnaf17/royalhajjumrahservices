@@ -5,7 +5,6 @@ import {
   SAMPLE_CATEGORIES,
   SAMPLE_FAQS,
   SAMPLE_PACKAGES,
-  SAMPLE_PRODUCTS,
   SAMPLE_TESTIMONIALS,
 } from "@/lib/sample-data";
 import type { ProductCardData, TravelPackageData } from "@/types";
@@ -47,26 +46,7 @@ async function loadProducts(options?: {
   featuredOnly?: boolean;
   sort?: "featured" | "price-asc" | "price-desc" | "newest";
 }): Promise<ProductCardData[]> {
-  if (!hasDatabaseConfigured()) {
-    if (process.env.NODE_ENV === "production") return [];
-    let list = [...SAMPLE_PRODUCTS];
-    if (options?.featuredOnly) list = list.filter((p) => p.isFeatured);
-    if (options?.categorySlug && options.categorySlug !== "all") {
-      list = list.filter((p) => p.categorySlug === options.categorySlug);
-    }
-    if (options?.search) {
-      const q = options.search.toLowerCase();
-      list = list.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          (p.subtitle?.toLowerCase().includes(q) ?? false) ||
-          p.categoryName.toLowerCase().includes(q),
-      );
-    }
-    if (options?.sort === "price-asc") list.sort((a, b) => a.price - b.price);
-    if (options?.sort === "price-desc") list.sort((a, b) => b.price - a.price);
-    return list;
-  }
+  if (!hasDatabaseConfigured()) return [];
 
   try {
     const products = await prisma.product.findMany({
@@ -305,18 +285,10 @@ const getCachedProducts = unstable_cache(
 async function loadProductSearchIndex(): Promise<
   { id: string; text: string }[]
 > {
-  if (!hasDatabaseConfigured()) {
-    if (process.env.NODE_ENV === "production") return [];
-    return SAMPLE_PRODUCTS.map((p) => ({
-      id: p.id,
-      text: [p.name, p.subtitle, p.categoryName]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase(),
-    }));
-  }
+  if (!hasDatabaseConfigured()) return [];
+
   const rows = await prisma.product.findMany({
-    where: { isActive: true },
+    where: { isActive: true, archivedAt: null, category: { isActive: true } },
     select: { id: true, name: true, subtitle: true, description: true },
   });
   return rows.map((p) => ({
