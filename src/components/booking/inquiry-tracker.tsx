@@ -23,6 +23,7 @@ interface TrackedOrder {
   status: string;
   paymentStatus: string;
   trackingNumber: string | null;
+  trackingUrl?:string|null; courier?:string|null;
   totalAmount: number;
   items: { productName: string; quantity: number; lineTotal: number }[];
 }
@@ -193,9 +194,10 @@ export function InquiryTracker() {
             <strong>Payment:</strong> {orderResult.paymentStatus} ·{" "}
             <strong>Total:</strong> {formatCurrency(orderResult.totalAmount)}
           </div>
+          {orderResult.trackingUrl?.startsWith("https://")&&<a href={orderResult.trackingUrl} className="underline">Track delivery ↗</a>}
           {orderResult.trackingNumber && (
             <div>
-              <strong>Courier Tracking:</strong> {orderResult.trackingNumber}
+              <strong>Courier Tracking:</strong> {orderResult.courier} {orderResult.trackingNumber}
             </div>
           )}
         </div>

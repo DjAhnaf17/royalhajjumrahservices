@@ -28,7 +28,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const discountPercent = hasDiscount
     ? Math.round(
         ((product.compareAtPrice! - product.price) / product.compareAtPrice!) *
-          100
+          100,
       )
     : 0;
 
@@ -54,7 +54,10 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-white transition-shadow duration-300 hover:border-gold/60 hover:shadow-xl"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-beige-soft/50">
-        <Link href={`/products/${product.slug}`} className="block h-full w-full">
+        <Link
+          href={`/products/${product.slug}`}
+          className="block h-full w-full"
+        >
           <Image
             src={product.primaryImage}
             alt={product.primaryImageAlt}
@@ -65,6 +68,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
         </Link>
 
         <div className="absolute left-2 top-2 sm:left-3 sm:top-3 flex flex-wrap gap-1">
+          {product.isBestseller && <Badge variant="gold">Bestseller</Badge>}
           {hasDiscount && (
             <Badge
               variant="gold"
@@ -101,10 +105,15 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
               "flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-border/60 bg-white/95 shadow-sm backdrop-blur-xs transition-colors cursor-pointer",
               wishlisted
                 ? "text-destructive border-destructive/30"
-                : "text-charcoal/75 hover:text-emerald-deep"
+                : "text-charcoal/75 hover:text-emerald-deep",
             )}
           >
-            <Heart className={cn("h-3.5 w-3.5 sm:h-4 sm:w-4", wishlisted && "fill-current")} />
+            <Heart
+              className={cn(
+                "h-3.5 w-3.5 sm:h-4 sm:w-4",
+                wishlisted && "fill-current",
+              )}
+            />
           </button>
 
           {onQuickView && (
@@ -163,16 +172,24 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
             )}
           </div>
 
-          <Button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={product.stockQuantity <= 0}
-            className="w-full h-9 sm:h-10 text-xs sm:text-sm"
-            size="sm"
-          >
-            <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            <span>{product.stockQuantity > 0 ? "Add to Bag" : "Out of Stock"}</span>
-          </Button>
+          {(product.options?.length ?? 0) > 1 ? (
+            <Button asChild size="sm" className="w-full">
+              <Link href={"/products/" + product.slug}>Choose option</Link>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={product.stockQuantity <= 0}
+              className="w-full h-9 sm:h-10 text-xs sm:text-sm"
+              size="sm"
+            >
+              <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span>
+                {product.stockQuantity > 0 ? "Add to Bag" : "Out of Stock"}
+              </span>
+            </Button>
+          )}
         </div>
       </div>
     </motion.article>

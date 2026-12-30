@@ -3,10 +3,17 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Check, Heart, Minus, Plus, ShoppingBag } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Heart,
+  Minus,
+  Plus,
+  ShoppingBag,
+} from "lucide-react";
 import type { ProductCardData } from "@/types";
 import { useCart } from "@/components/layout/cart-provider";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, variantLabel } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -24,14 +31,26 @@ interface QuickViewDialogProps {
 }
 
 export function QuickViewDialog({
-  product,
+  product: base,
   open,
   onOpenChange,
 }: QuickViewDialogProps) {
   const { addItem, toggleWishlist, isInWishlist, currency } = useCart();
   const [quantity, setQuantity] = useState(1);
 
-  if (!product) return null;
+  const [choice, choose] = useState("");
+  if (!base) return null;
+  const variant = base.options?.find((o) => o.id === choice);
+  const product = variant
+    ? {
+        ...base,
+        price: variant.price,
+        stockQuantity: variant.stock,
+        defaultVariantId: variant.id,
+        defaultVariantName: variantLabel(variant),
+        primaryImage: variant.gallery[0] ?? base.primaryImage,
+      }
+    : base;
 
   const wishlisted = isInWishlist(product.id);
   const hasDiscount =
@@ -48,7 +67,7 @@ export function QuickViewDialog({
       variantName: product.defaultVariantName ?? null,
       image: product.primaryImage,
       unitPrice: product.price,
-      quantity,
+      quantity: Math.min(quantity, product.stockQuantity, 50),
       maxStock: product.stockQuantity,
     });
     onOpenChange(false);
@@ -92,6 +111,24 @@ export function QuickViewDialog({
                 )}
               </div>
 
+              {(product.options?.length ?? 0) > 1 && (
+                <select
+                  aria-label="Product option"
+                  className="w-full rounded-lg border p-2"
+                  value={product.defaultVariantId ?? ""}
+                  onChange={(e) => {
+                    choose(e.target.value);
+                    setQuantity(1);
+                  }}
+                >
+                  {product.options?.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {variantLabel(o)}
+                      {!o.stock ? " — Sold out" : ""}
+                    </option>
+                  ))}
+                </select>
+              )}
               {product.defaultVariantName && (
                 <div className="text-xs text-muted-foreground">
                   Variant:{" "}
@@ -129,7 +166,7 @@ export function QuickViewDialog({
                     type="button"
                     onClick={() =>
                       setQuantity((q) =>
-                        Math.min(product.stockQuantity || 99, q + 1)
+                        Math.min(product.stockQuantity || 1, 50, q + 1),
                       )
                     }
                     className="p-2.5 text-charcoal hover:text-emerald-deep cursor-pointer"

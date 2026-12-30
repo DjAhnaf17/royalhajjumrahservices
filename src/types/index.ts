@@ -16,6 +16,11 @@ export interface ProductCardData {
   averageRating: number | null;
   reviewCount: number;
   isFeatured: boolean;
+  isBestseller?:boolean
+  description?:string
+  highlights?:string[]
+  gallery?:string[]
+  options?:{id:string; name:string; color:string|null;size:string|null;price:number;stock:number;gallery:string[]}[]
   defaultVariantId?: string | null;
   defaultVariantName?: string | null;
 }

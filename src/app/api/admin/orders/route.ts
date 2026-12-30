@@ -1,3 +1,5 @@
+import {stockContext} from "@/lib/store-server";
+import {queueRestockEmails} from "@/lib/restock";
 import { z } from "zod";
 import { OrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -106,7 +108,7 @@ export async function PATCH(req: Request) {
         });
         if (changed.count !== 1)
           throw new Conflict("Order changed. Reload before updating.");
-        if (restock) await restoreStock(tx, o.items);
+        if (restock){await stockContext(tx,actor.email,after.status+" • "+o.orderNumber);await restoreStock(tx, o.items);}
         if (d.action === "payment") {
           const p = o.payments[0];
           if (
@@ -142,6 +144,7 @@ export async function PATCH(req: Request) {
       { timeout: 20000 },
     );
     revalidateCatalog();
+    if(d.action==="status" && (d.status==="CANCELLED"||d.status==="RETURNED"))queueRestockEmails();
     return Response.json({ success: true });
   } catch (e) {
     if (e instanceof Conflict) return fail(e.message, 409);

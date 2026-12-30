@@ -56,6 +56,7 @@ export async function POST(req: Request) {
     status: order.status,
     paymentStatus: order.paymentStatus,
     trackingNumber: order.trackingNumber,
+    courier:order.courier,trackingUrl:order.trackingUrl,
     totalAmount: Number(order.totalAmount),
     items: order.items.map((i) => ({
       productName: i.productName,

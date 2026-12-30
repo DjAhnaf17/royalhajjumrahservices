@@ -48,7 +48,7 @@ export function ShopCatalogClient({
       const q = searchQuery.trim().toLowerCase();
       list = list.filter(
         (p) =>
-          p.name.toLowerCase().includes(q) ||
+          p.name.toLowerCase().includes(q) || p.options?.some(v=>[v.color,v.size,v.name].join(" ").toLowerCase().includes(q)) ||
           (p.subtitle?.toLowerCase().includes(q) ?? false) ||
           p.categoryName.toLowerCase().includes(q)
       );
@@ -227,7 +227,7 @@ export function ShopCatalogClient({
         </motion.div>
       )}
 
-      <QuickViewDialog
+      <QuickViewDialog key={quickViewProduct?.id}
         product={quickViewProduct}
         open={Boolean(quickViewProduct)}
         onOpenChange={(open) => {

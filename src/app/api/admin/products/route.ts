@@ -1,3 +1,5 @@
+import {stockContext} from "@/lib/store-server";
+import {queueRestockEmails} from "@/lib/restock";
 import { NextResponse } from "next/server";
 import { revalidateCatalog } from "@/lib/revalidate-catalog";
 import { z } from "zod";
@@ -79,6 +81,7 @@ export async function POST(req: Request) {
   }
 
   const created = await prisma.$transaction(async (tx) => {
+    await stockContext(tx,admin.email,"Opening stock");
     const created = await tx.product.create({
       data: {
         categoryId: data.categoryId,
@@ -168,13 +171,13 @@ export async function PATCH(req: Request) {
     where: { id: productId },
     include: { variants: true, inventory: true },
   });
-  if (!product) {
+  if (!product||product.archivedAt) {
     return NextResponse.json({ error: "Product not found" }, { status: 404 });
   }
 
   if (
-    product.inventory.length > 1 &&
-    (stockQuantity !== undefined || lowStockThreshold !== undefined)
+    (product.inventory.length > 1 || product.variants.length > 1) &&
+    (stockQuantity !== undefined || lowStockThreshold !== undefined || price!==undefined || compareAtPrice!==undefined || isActive!==undefined)
   )
     return NextResponse.json(
       { error: "Adjust individual variants in inventory." },
@@ -205,6 +208,7 @@ export async function PATCH(req: Request) {
 
   await prisma.$transaction(
     async (tx) => {
+      await stockContext(tx,admin.email,"Dashboard edit");
       const productData = {
         ...(typeof isActive === "boolean" ? { isActive } : {}),
         ...(price !== undefined ? { price } : {}),
@@ -212,7 +216,7 @@ export async function PATCH(req: Request) {
       };
       if (Object.keys(productData).length > 0) {
         await tx.product.update({
-          where: { id: productId },
+          where: { id: productId,updatedAt:product.updatedAt },
           data: productData,
         });
       }
@@ -251,5 +255,5 @@ export async function PATCH(req: Request) {
   );
 
   revalidateCatalog();
-  return NextResponse.json({ success: true });
+  queueRestockEmails();return NextResponse.json({ success: true });
 }

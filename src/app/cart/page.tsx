@@ -14,7 +14,7 @@ export default function CartPage() {
     updateQuantity,
     removeItem,
     subtotal,
-    promoCode,
+    promoCode,promoMessage,applyPromoCode,removePromoCode,
     promoDiscount,
     shippingFee,
     total,
@@ -129,6 +129,11 @@ export default function CartPage() {
                 <h2 className="font-serif text-2xl font-semibold text-forest">
                   Order Summary
                 </h2>
+                <form onSubmit={e=>{e.preventDefault();void applyPromoCode(String(new FormData(e.currentTarget).get('coupon')))}} className="space-y-2">
+                  <div className="flex gap-2"><input name="coupon" className="min-w-0 flex-1 rounded-lg border px-3" required maxLength={40} aria-label="Coupon code" placeholder="Coupon code" defaultValue={promoCode}/>
+                  {promoCode?<Button type="reset" onClick={removePromoCode}>Clear</Button>:<Button type="submit">Apply</Button>}</div>
+                  <p role="status" className="text-xs">{promoMessage}</p>
+                </form>
                 <div className="space-y-3 border-y border-border py-4 text-sm">
                   <div className="flex justify-between text-muted-foreground">
                     <span>Subtotal</span>

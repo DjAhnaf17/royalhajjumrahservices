@@ -333,7 +333,7 @@ export const SAMPLE_FAQS = [
     category: "Payments & Promos",
     question: "What payment methods and promo codes are supported at checkout?",
     answer:
-      "Pay in full when your order arrives. You can apply UMRAH10 for 10% off or PILGRIM500 for ₹500 off orders above ₹3,000.",
+      "Pay in full when your order arrives. Enter your coupon in the shopping bag to check current offers and minimums.",
   },
   {
     id: "faq-5",

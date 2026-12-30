@@ -34,17 +34,31 @@ ALTER TABLE public.site_contents ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Public read active categories" ON public.product_categories
   FOR SELECT USING (is_active = true);
 
+-- Child records must follow storefront visibility, including hidden categories.
 CREATE POLICY "Public read active products" ON public.products
-  FOR SELECT USING (is_active = true);
+  FOR SELECT USING (is_active AND archived_at IS NULL AND EXISTS (
+    SELECT 1 FROM public.product_categories c
+    WHERE c.id = products.category_id AND c.is_active
+  ));
 
 CREATE POLICY "Public read active variants" ON public.product_variants
-  FOR SELECT USING (is_active = true);
+  FOR SELECT USING (is_active AND EXISTS (
+    SELECT 1 FROM public.products p WHERE p.id = product_variants.product_id
+  ));
 
 CREATE POLICY "Public read product images" ON public.product_images
-  FOR SELECT USING (true);
+  FOR SELECT USING (EXISTS (
+    SELECT 1 FROM public.products p WHERE p.id = product_images.product_id
+  ));
 
 CREATE POLICY "Public read inventory" ON public.inventory
-  FOR SELECT USING (true);
+  FOR SELECT USING (EXISTS (
+    SELECT 1 FROM public.products p WHERE p.id = inventory.product_id
+  ) AND (variant_id IS NULL OR EXISTS (
+    SELECT 1 FROM public.product_variants v
+    WHERE v.id = inventory.variant_id AND v.product_id = inventory.product_id
+  )));
+
 
 CREATE POLICY "Public read active travel packages" ON public.travel_packages
   FOR SELECT USING (is_active = true);

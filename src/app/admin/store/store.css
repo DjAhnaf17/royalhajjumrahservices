@@ -1,0 +1,136 @@
+.store-panel {
+  color: #201c15;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.store-panel :where(h2) {
+  font:
+    600 1.6rem/1.25 Georgia,
+    serif;
+}
+.store-panel :where(h3) {
+  font-weight: 650;
+  font-size: 1rem;
+}
+.store-panel .sheet {
+  border: 1px solid #e0d3c0;
+  border-radius: 18px;
+  background: white;
+  padding: clamp(14px, 2vw, 24px);
+  box-shadow: 0 3px 6px #452f1105;
+}
+.store-panel .stack {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.store-panel .fields {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+}
+.store-panel .line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.store-panel label {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 13px;
+  color: #4d483e;
+}
+.store-panel :where(input:not([type="checkbox"]), textarea, select) {
+  border-radius: 9px;
+  border: 1px solid #d8c9b4;
+  background: #fffdf9;
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: #201c15;
+  padding: 9px 10px;
+  min-height: 41px;
+}
+.store-panel input[type="checkbox"] {
+  accent-color: #145543;
+  width: 17px;
+  height: 17px;
+}
+.store-panel :where(button, .action) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #154f40;
+  color: white;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  min-height: 40px;
+}
+.store-panel button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.store-panel .secondary {
+  background: #f3eee5;
+  color: #4d3d1f;
+}
+.store-panel .danger {
+  background: #fee9e6;
+  color: #982620;
+}
+.store-panel .muted {
+  font-size: 13px;
+  color: #716454;
+}
+.store-panel .scroll {
+  overflow: auto;
+  max-height: 68vh;
+}
+.store-panel table {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.store-panel td,
+.store-panel th {
+  padding: 12px 10px;
+  border-bottom: 1px solid #efe8dc;
+  vertical-align: middle;
+}
+.store-panel td {
+  min-width: 86px;
+}
+.store-panel th {
+  position: sticky;
+  top: 0;
+  background: #faf6ee;
+  color: #695332;
+  white-space: nowrap;
+  z-index: 1;
+}
+.store-panel .metric {
+  font-family: Georgia, serif;
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  overflow-wrap: anywhere;
+}
+.store-panel :where(input, select, textarea, button, a):focus-visible {
+  outline: 3px solid #cda251;
+  outline-offset: 2px;
+}
+.store-panel .notice {
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff1d4;
+  color: #684319;
+}
+.store-panel button:not(:disabled):hover,
+.store-panel .action:hover {
+  filter: brightness(0.93);
+}

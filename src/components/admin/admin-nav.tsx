@@ -1,10 +1,11 @@
 "use client";
 
 import React from "react";
+import {AlertLink} from "./alert-link";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity,
+  Activity, Store,
   BarChart3,
   Boxes,
   CalendarCheck,
@@ -61,6 +62,7 @@ export function AdminSidebarNav({ isAdmin }: { isAdmin: boolean }) {
           {
             title: "Catalog & Travel",
             items: [
+              { href: "/admin/store", label: "Online store", icon: Store },
               { href: "/admin/inventory", label: "Inventory", icon: Boxes },
               {
                 href: "/admin/categories",
@@ -88,6 +90,7 @@ export function AdminSidebarNav({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <nav className="space-y-5" aria-label="Admin navigation">
+      {isAdmin&&<AlertLink/>}
       {groups.map((group) => (
         <div key={group.title} className="space-y-1.5">
           <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C9B8A3]/60">

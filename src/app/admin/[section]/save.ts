@@ -21,13 +21,6 @@ const schema = z.discriminatedUnion("section", [
     description: z.string().max(1500),
   }),
   z.object({
-    section: z.literal("inventory"),
-    id,
-    updatedAt,
-    quantity: count,
-    lowStockThreshold: count,
-  }),
-  z.object({
     section: z.literal("inquiries"),
     id,
     updatedAt,
@@ -99,19 +92,6 @@ export async function save(form: FormData) {
         else await prisma.productCategory.create({ data });
         break;
       }
-      case "inventory":
-        await prisma.inventory.update({
-          where: {
-            id: d.id,
-            updatedAt: d.updatedAt,
-            reservedQuantity: { lte: d.quantity },
-          },
-          data: {
-            quantity: d.quantity,
-            lowStockThreshold: d.lowStockThreshold,
-          },
-        });
-        break;
       case "inquiries":
         await prisma.bookingInquiry.update({
           where: { id: d.id, updatedAt: d.updatedAt },

@@ -1,3 +1,5 @@
+import { prisma } from "@/lib/prisma";
+import { CustomerFeedback } from "@/components/products/customer-feedback";
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,7 +34,9 @@ export async function generateMetadata({
 
 export default async function ProductDetailPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ option?: string }>;
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
@@ -43,15 +47,27 @@ export default async function ProductDetailPage({
     notFound();
   }
 
-  const related = products
-    .filter((p) => p.id !== product.id)
-    .slice(0, 4);
+  const reviews = process.env.DATABASE_URL
+    ? await prisma.productReview.findMany({
+        where: { productId: product.id, isApproved: true },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+        select: {
+          id: true,
+          authorName: true,
+          rating: true,
+          comment: true,
+          isVerified: true,
+        },
+      })
+    : [];
+  const related = products.filter((p) => p.id !== product.id).slice(0, 4);
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    image: `${siteConfig.url}${product.primaryImage}`,
+    image: new URL(product.primaryImage, siteConfig.url).href,
     description: product.subtitle || product.name,
     offers: {
       "@type": "Offer",
@@ -68,12 +84,17 @@ export default async function ProductDetailPage({
     <div className="bg-ivory py-12 lg:py-16">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-muted-foreground">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-2 text-xs text-muted-foreground"
+        >
           <Link href="/" className="hover:text-forest">
             Home
           </Link>
@@ -87,15 +108,30 @@ export default async function ProductDetailPage({
 
         <ProductDetailClient
           product={product}
-          description={`${
-            product.subtitle ?? product.name
-          }. Carefully selected for comfort, breathability, and long-walking reliability during Hajj and Umrah travel.`}
-          highlights={[
-            "Crafted for extended hours in Makkah and Madinah climates",
-            "Quality inspected prior to sealed dispatch",
-            "Packaged cleanly for cabin or check-in pilgrimage luggage",
-          ]}
+          initialOption={(await searchParams).option}
+          description={product.description ?? product.subtitle ?? product.name}
+          highlights={product.highlights ?? []}
         />
+        <section className="space-y-4 border-t border-border pt-8">
+          <h2 className="font-serif text-2xl font-bold text-forest">
+            Customer reviews{" "}
+            {product.reviewCount > 0 && (
+              <span className="text-sm">
+                {product.averageRating} / 5 · {product.reviewCount} ratings
+              </span>
+            )}
+          </h2>
+          {reviews.map((r) => (
+            <article key={r.id} className="rounded-2xl bg-white p-5">
+              <strong>
+                {r.authorName} · {r.rating}/5
+              </strong>
+              {r.isVerified && " · Verified purchase"}
+              <p className="mt-2 break-words">{r.comment}</p>
+            </article>
+          ))}
+          <CustomerFeedback productId={product.id} />
+        </section>
 
         {/* Related Products */}
         {related.length > 0 && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { CustomerFeedback } from "./customer-feedback";
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -14,7 +15,7 @@ import {
 } from "lucide-react";
 import type { ProductCardData } from "@/types";
 import { useCart } from "@/components/layout/cart-provider";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, variantLabel } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,18 +25,40 @@ import {
 
 interface ProductDetailClientProps {
   product: ProductCardData;
+  initialOption?: string;
   description: string;
   highlights: string[];
 }
 
 export function ProductDetailClient({
-  product,
+  product: base,
+  initialOption,
   description,
   highlights,
 }: ProductDetailClientProps) {
-  const { addItem, toggleWishlist, isInWishlist, currency, trackViewedProduct } = useCart();
+  const {
+    addItem,
+    toggleWishlist,
+    isInWishlist,
+    currency,
+    trackViewedProduct,
+  } = useCart();
   const [quantity, setQuantity] = useState(1);
 
+  const [choice, choose] = useState(initialOption ?? base.defaultVariantId);
+  const [photo, show] = useState(0);
+  const v =
+    base.options?.find((x) => x.id === choice) ??
+    base.options?.find((x) => x.id === base.defaultVariantId);
+  const images = v?.gallery.length ? v.gallery : (base.gallery ?? []);
+  const product = {
+    ...base,
+    defaultVariantId: v?.id ?? base.defaultVariantId,
+    defaultVariantName: v ? variantLabel(v) : base.defaultVariantName,
+    price: v?.price ?? base.price,
+    stockQuantity: v?.stock ?? base.stockQuantity,
+    primaryImage: images[photo] ?? base.primaryImage,
+  };
   useEffect(() => {
     trackViewedProduct(product.id);
   }, [product.id, trackViewedProduct]);
@@ -71,7 +94,7 @@ export function ProductDetailClient({
             fill
             priority
             sizes="(max-width: 1024px) 100vw, 50vw"
-            className="object-cover"
+            className="object-contain"
           />
           {hasDiscount && (
             <Badge
@@ -82,6 +105,28 @@ export function ProductDetailClient({
             </Badge>
           )}
         </div>
+        {images.length > 1 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {images.map((url, i) => (
+              <button
+                type="button"
+                key={url + i}
+                onClick={() => show(i)}
+                aria-label={"View image " + (i + 1)}
+                aria-pressed={i === photo}
+                className="rounded-lg border-2 border-transparent bg-white p-1 aria-pressed:border-forest"
+              >
+                <Image
+                  alt=""
+                  src={url}
+                  width={76}
+                  height={76}
+                  className="size-16 object-contain"
+                />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Product Details */}
@@ -97,10 +142,38 @@ export function ProductDetailClient({
             {product.name}
           </h1>
           {product.subtitle && (
-            <p className="text-base text-muted-foreground">{product.subtitle}</p>
+            <p className="text-base text-muted-foreground">
+              {product.subtitle}
+            </p>
           )}
         </div>
 
+        {!!base.options?.length && (
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">
+              Choose an option
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {base.options.map((o) => (
+                <button
+                  type="button"
+                  key={o.id}
+                  aria-pressed={o.id === v?.id}
+                  onClick={() => {
+                    choose(o.id);
+                    show(0);
+                    setQuantity(1);
+                  }}
+                  className="rounded-xl border border-forest/25 bg-white px-4 py-3 text-sm text-forest aria-pressed:bg-forest aria-pressed:text-white"
+                >
+                  {variantLabel(o)}
+                  {!o.stock && " — Sold out"}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {v && !v.stock && <CustomerFeedback key={v.id} variantId={v.id} />}
         {/* Pricing */}
         <div className="flex items-baseline gap-3 border-y border-border py-4">
           <span className="font-serif text-3xl font-bold text-forest">
@@ -124,19 +197,26 @@ export function ProductDetailClient({
         </p>
 
         {/* Highlights */}
-        <ul className="space-y-2.5 rounded-2xl border border-border bg-white p-5">
-          {highlights.map((item) => (
-            <li key={item} className="flex items-start gap-2.5 text-sm text-forest">
-              <Check className="h-4 w-4 text-emerald-deep mt-0.5 shrink-0" />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
+        {highlights.length > 0 && (
+          <ul className="space-y-2.5 rounded-2xl border border-border bg-white p-5">
+            {highlights.map((item) => (
+              <li
+                key={item}
+                className="flex items-start gap-2.5 text-sm text-forest"
+              >
+                <Check className="h-4 w-4 text-emerald-deep mt-0.5 shrink-0" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {product.defaultVariantName && (
           <div className="text-sm text-muted-foreground">
             Selected Option:{" "}
-            <strong className="text-forest">{product.defaultVariantName}</strong>
+            <strong className="text-forest">
+              {product.defaultVariantName}
+            </strong>
           </div>
         )}
 
@@ -157,7 +237,9 @@ export function ProductDetailClient({
             <button
               type="button"
               onClick={() =>
-                setQuantity((q) => Math.min(product.stockQuantity || 99, q + 1))
+                setQuantity((q) =>
+                  Math.min(product.stockQuantity || 1, 50, q + 1),
+                )
               }
               className="p-3.5 text-charcoal hover:text-emerald-deep cursor-pointer"
               aria-label="Increase quantity"
@@ -209,7 +291,7 @@ export function ProductDetailClient({
         </div>
 
         <PinDeliveryEstimator />
-        <IhramSizeGuide />
+        {product.categorySlug === "ihram-clothing" && <IhramSizeGuide />}
       </div>
     </div>
   );

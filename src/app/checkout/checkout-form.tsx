@@ -93,6 +93,7 @@ export default function CheckoutForm({
           .filter(Boolean)
           .join(" | "),
         paymentMethod: "COD",
+        expectedTotal:total,
         promoCode: promoCode || undefined,
         items: items.map((item) => ({
           productId: item.productId,

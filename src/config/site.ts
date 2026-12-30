@@ -41,7 +41,7 @@ export const siteConfig = {
     "CNA Road, Khaderpet, Vaniyambadi",
   announcementMessages: [
     "Your Trusted Store for Hajj & Umrah Essentials",
-    "Free Shipping Above ₹2,499 | Use Code UMRAH10 for 10% Off",
+    "Free Shipping Above ₹2,499",
     "Combed Cotton Ihrams, Velvet Prayer Mats & Departure Kits",
   ],
   navigation: [

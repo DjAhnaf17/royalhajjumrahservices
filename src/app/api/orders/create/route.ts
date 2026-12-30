@@ -1,8 +1,10 @@
+import { variantLabel } from "@/lib/utils";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { evaluatePromoCode } from "@/lib/utils";
+import { discount } from "@/lib/store";
+import { stockContext, findCoupon } from "@/lib/store-server";
 import { siteConfig } from "@/config/site";
 import { createHash, randomUUID } from "node:crypto";
 import { revalidateCatalog } from "@/lib/revalidate-catalog";
@@ -22,6 +24,7 @@ const createOrderSchema = z.object({
     country: z.string().default("India"),
   }),
   notes: z.string().max(500).optional(),
+  expectedTotal: z.number().nonnegative().optional(),
   promoCode: z.string().max(40).optional(),
   paymentMethod: z.literal("COD"),
   items: z
@@ -103,6 +106,9 @@ export async function POST(req: Request) {
 
     // Server-side price calculation (never trust client totals)
     let subtotal = 0;
+    let cost = 0,
+      costsKnown = true;
+    const versions = new Map<string, Date>();
     const resolvedItems: {
       productId: string;
       variantId: string | null;
@@ -111,17 +117,22 @@ export async function POST(req: Request) {
       unitPrice: number;
       quantity: number;
       lineTotal: number;
+      sku: string | null;
     }[] = [];
 
+    const catalog = await prisma.product.findMany({
+      where: {
+        id: { in: input.items.map((i) => i.productId) },
+        isActive: true,
+        archivedAt: null,
+        category: { isActive: true },
+      },
+      include: { variants: { include: { cost: true } }, inventory: true },
+    });
     for (const reqItem of input.items) {
-      const product = await prisma.product.findFirst({
-        where: {
-          id: reqItem.productId,
-          slug: reqItem.slug,
-          isActive: true,
-        },
-        include: { variants: { where: { isActive: true } }, inventory: true },
-      });
+      const product = catalog.find(
+        (p) => p.id === reqItem.productId && p.slug === reqItem.slug,
+      );
       if (!product) {
         return NextResponse.json(
           { error: `Product not found: ${reqItem.slug}` },
@@ -129,24 +140,33 @@ export async function POST(req: Request) {
         );
       }
       if (
-        reqItem.variantId &&
-        !product.variants.some((v) => v.id === reqItem.variantId)
+        (product.variants.length &&
+          !product.variants.some((v) => v.isActive)) ||
+        (reqItem.variantId &&
+          !product.variants.some(
+            (v) => v.id === reqItem.variantId && v.isActive,
+          ))
       )
         return NextResponse.json(
           { error: "Variant unavailable." },
           { status: 409 },
         );
       const variant =
-        product.variants.find((v) => v.id === reqItem.variantId) ??
-        product.variants.find((v) => v.isDefault) ??
-        product.variants[0];
+        product.variants.find(
+          (v) => v.id === reqItem.variantId && v.isActive,
+        ) ??
+        product.variants.find((v) => v.isDefault && v.isActive) ??
+        product.variants.find((v) => v.isActive);
+      versions.set(product.id, product.updatedAt);
+      if (variant?.cost)
+        cost +=
+          Math.round(Number(variant.cost.amount) * 100) * reqItem.quantity;
+      else costsKnown = false;
 
       // Early check so customers see a clear message before payment starts.
       // The real, race-safe deduction happens in the transaction below.
       const available = product.inventory
-        .filter(
-          (inv) => !variant || !inv.variantId || inv.variantId === variant.id,
-        )
+        .filter((inv) => inv.variantId === (variant?.id ?? null))
         .reduce(
           (sum, inv) => sum + Math.max(0, inv.quantity - inv.reservedQuantity),
           0,
@@ -165,8 +185,7 @@ export async function POST(req: Request) {
           { status: 409 },
         );
       }
-      const unitPrice =
-        Number(product.price) + (variant ? Number(variant.priceDelta) : 0);
+      const unitPrice = product.price.plus(variant?.priceDelta ?? 0).toNumber();
       const lineTotal = unitPrice * reqItem.quantity;
       subtotal += lineTotal;
 
@@ -174,30 +193,79 @@ export async function POST(req: Request) {
         productId: product.id,
         variantId: variant?.id ?? null,
         productName: product.name,
-        variantName: variant?.name ?? null,
+        variantName: variant ? variantLabel(variant) : null,
+        sku: variant?.sku ?? null,
         unitPrice,
         quantity: reqItem.quantity,
         lineTotal,
       });
     }
-    const promo = input.promoCode
-      ? evaluatePromoCode(input.promoCode, subtotal)
-      : { valid: false, discountAmount: 0 };
+    subtotal = Math.round(subtotal * 100) / 100;
+    const rule = input.promoCode ? await findCoupon(input.promoCode) : null;
+    const promo = discount(rule, subtotal);
+    if (input.promoCode && !promo.valid)
+      return NextResponse.json(
+        { error: promo.message + " Check your bag." },
+        { status: 409 },
+      );
     const discountAmount = promo.valid ? promo.discountAmount : 0;
 
     const shippingFee =
       subtotal >= siteConfig.freeShippingThreshold
         ? 0
         : siteConfig.standardShippingFee;
-    const totalAmount = Math.max(0, subtotal - discountAmount) + shippingFee;
+    const totalAmount =
+      Math.round((subtotal - discountAmount + shippingFee) * 100) / 100;
+    if (
+      input.expectedTotal !== undefined &&
+      Math.round(input.expectedTotal * 100) !== Math.round(totalAmount * 100)
+    )
+      return NextResponse.json(
+        { error: "Prices changed. Refresh your bag before ordering." },
+        { status: 409 },
+      );
 
     try {
       await prisma.$transaction(
         async (tx) => {
+          await stockContext(
+            tx,
+            input.manual ? user!.email : "Checkout",
+            orderNumber,
+          );
+          const current = await tx.product.count({
+            where: {
+              OR: [...versions].map(([id, updatedAt]) => ({
+                id,
+                updatedAt,
+                isActive: true,
+                archivedAt: null,
+                category: { isActive: true },
+              })),
+            },
+          });
+          if (current !== versions.size) throw new Error("Catalog changed");
+          if (rule) {
+            const valid = await tx.storeCoupon.findFirst({
+              where: {
+                code: rule.code,
+                active: true,
+                value: rule.value,
+                minimum: rule.minimum,
+                percent: rule.percent,
+                OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+              },
+            });
+            if (!valid) throw new Error("Coupon changed");
+          }
           await tx.order.create({
             data: {
               orderNumber,
               checkoutKey,
+              promoCode: rule?.code,
+              ...(costsKnown
+                ? { saleCost: { create: { amount: cost / 100 } } }
+                : {}),
               events: {
                 create: {
                   actor: input.manual ? user!.email : (user?.id ?? "Guest"),
@@ -225,6 +293,7 @@ export async function POST(req: Request) {
                   variantId: item.variantId,
                   productName: item.productName,
                   variantName: item.variantName,
+                  sku: item.sku,
                   unitPrice: item.unitPrice,
                   quantity: item.quantity,
                   lineTotal: item.lineTotal,

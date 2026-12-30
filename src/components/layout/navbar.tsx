@@ -33,7 +33,7 @@ export function BrandEmblem({ className }: { className?: string }) {
         height={522}
         priority
         className={cn(
-          "h-9 sm:h-11 w-auto shrink-0 object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]",
+          "h-9 sm:h-11 lg:h-[46px] xl:h-[54px] 2xl:h-[58px] w-auto shrink-0 object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]",
           className
         )}
       />
@@ -164,32 +164,32 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full px-2.5 pt-2.5 pb-1.5 sm:px-6 sm:pt-3 transition-all duration-300 pointer-events-none">
+      <header className="sticky top-0 z-40 w-full px-2.5 pt-2.5 pb-1.5 sm:px-6 sm:pt-3 lg:px-8 transition-all duration-300 pointer-events-none">
         <div
           className={cn(
-            "pointer-events-auto mx-auto max-w-[1400px] rounded-2xl lg:rounded-full border transition-all duration-300",
+            "pointer-events-auto mx-auto max-w-[1680px] rounded-2xl lg:rounded-full border transition-all duration-300",
             scrolled
               ? "bg-gradient-to-r from-[#241A13]/95 via-[#18110C]/95 to-[#0D0B09]/95 border-gold/45 shadow-[0_18px_45px_-12px_rgba(0,0,0,0.85)] backdrop-blur-md lg:backdrop-blur-2xl"
               : "bg-gradient-to-r from-[#241A13]/78 via-[#19120D]/76 to-[#0D0B09]/78 border-gold/30 shadow-[0_12px_34px_-12px_rgba(0,0,0,0.68)] backdrop-blur-md lg:backdrop-blur-xl"
           )}
         >
-          <div className="flex h-14 sm:h-[74px] items-center justify-between gap-2 px-3 sm:px-6">
+          <div className="flex h-14 sm:h-[74px] lg:h-[86px] items-center justify-between gap-2 sm:gap-3 lg:gap-4 xl:gap-8 px-3 sm:px-6 lg:px-5 xl:px-8 2xl:px-10">
             {/* Left: Ornate Gold Brand Logo */}
             <Link
               href="/"
-              className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5 rounded-full py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3 rounded-full py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
               aria-label={siteConfig.name}
             >
               {siteConfig.logoUrl ? (
-                <BrandEmblem className="h-9 sm:h-11" />
+                <BrandEmblem />
               ) : (
                 <>
-                  <BrandEmblem className="h-8 w-8 sm:h-10 sm:w-10" />
+                  <BrandEmblem className="h-8 w-8 sm:h-10 sm:w-10 lg:h-12 lg:w-12" />
                   <div className="flex flex-col leading-tight">
-                    <span className="whitespace-nowrap font-serif text-[14px] font-bold tracking-tight text-ivory sm:text-lg">
+                    <span className="whitespace-nowrap font-serif text-[14px] font-bold tracking-tight text-ivory sm:text-lg lg:text-xl">
                       {siteConfig.name}
                     </span>
-                    <span className="hidden whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.22em] text-gold-light sm:block">
+                    <span className="hidden whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.22em] text-gold-light sm:block lg:text-[10px]">
                       Pilgrimage Store
                     </span>
                   </div>
@@ -197,9 +197,9 @@ export function Navbar() {
               )}
             </Link>
 
-            {/* Center: Segmented Pill Nav with Sliding Gold Indicator */}
+            {/* Center: Spacious Segmented Pill Nav with Sliding Gold Indicator */}
             <nav
-              className="hidden items-center gap-0.5 rounded-full border border-gold/28 bg-[#0D0B09]/55 p-1 lg:flex"
+              className="hidden items-center justify-center gap-0.5 xl:gap-1.5 2xl:gap-2 rounded-full border border-gold/28 bg-[#0D0B09]/55 p-1 lg:p-1.5 lg:flex"
               aria-label="Main navigation"
               onMouseLeave={() => setHoveredNav(null)}
             >
@@ -228,7 +228,7 @@ export function Navbar() {
                         onClick={() => setMegaOpen((v) => !v)}
                         aria-expanded={megaOpen}
                         className={cn(
-                          "relative z-10 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap cursor-pointer",
+                          "relative z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-2 xl:px-4 xl:py-2.5 2xl:px-6 text-[13.5px] xl:text-[14.5px] 2xl:text-[15px] tracking-[0.01em] font-medium transition-colors whitespace-nowrap cursor-pointer",
                           isHighlighted ? "text-charcoal font-semibold" : "text-ivory/90"
                         )}
                       >
@@ -249,7 +249,7 @@ export function Navbar() {
                         <span>{item.label}</span>
                         <ChevronDown
                           className={cn(
-                            "h-3.5 w-3.5 transition-transform duration-200",
+                            "h-3.5 w-3.5 xl:h-4 xl:w-4 transition-transform duration-200",
                             megaOpen && "rotate-180"
                           )}
                         />
@@ -312,7 +312,7 @@ export function Navbar() {
                     href={item.href}
                     onMouseEnter={() => setHoveredNav(item.label)}
                     className={cn(
-                      "relative z-10 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap",
+                      "relative z-10 rounded-full px-3 py-2 xl:px-4 xl:py-2.5 2xl:px-6 text-[13.5px] xl:text-[14.5px] 2xl:text-[15px] tracking-[0.01em] font-medium transition-colors whitespace-nowrap",
                       isHighlighted ? "text-charcoal font-semibold" : "text-ivory/90"
                     )}
                   >
@@ -336,31 +336,38 @@ export function Navbar() {
               })}
             </nav>
 
-            {/* Right: Search, Currency, Wishlist, Account & Gold Bag */}
-            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {/* Right: Search, Wishlist, Account & Gold Bag */}
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-2.5 xl:gap-3">
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-full border border-gold/45 bg-[#0D0B09]/55 px-3 sm:px-4 text-xs font-medium text-champagne transition-colors hover:border-gold hover:bg-[#241A13] cursor-pointer"
+                className="inline-flex h-8 sm:h-9 lg:h-11 items-center gap-2 rounded-full border border-gold/45 bg-[#0D0B09]/55 px-3 sm:px-3.5 lg:px-3.5 xl:min-w-[175px] 2xl:min-w-[205px] xl:px-4 xl:justify-between text-xs lg:text-[14px] font-medium text-champagne transition-colors hover:border-gold hover:bg-[#241A13] cursor-pointer"
                 aria-label="Open store search"
               >
-                <Search className="h-3.5 w-3.5 text-gold" />
-                <span className="hidden xl:inline">Search</span>
+                <span className="inline-flex items-center gap-2">
+                  <Search className="h-3.5 w-3.5 lg:h-4 lg:w-4 text-gold" />
+                  <span className="hidden xl:inline text-ivory/80 font-normal">
+                    Search...
+                  </span>
+                </span>
+                <kbd className="hidden xl:inline-flex items-center rounded-md border border-gold/30 bg-[#241A13]/80 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-sand">
+                  ⌘K
+                </kbd>
               </button>
 
               <Link
                 href="/wishlist"
-                className="hidden sm:flex relative h-9 w-9 items-center justify-center rounded-full border border-gold/35 bg-[#0D0B09]/45 text-ivory/90 transition-colors hover:border-gold hover:text-champagne"
+                className="hidden sm:flex relative h-9 w-9 lg:h-11 lg:w-11 items-center justify-center rounded-full border border-gold/35 bg-[#0D0B09]/45 text-ivory/90 transition-colors hover:border-gold hover:text-champagne"
                 aria-label={`Wishlist (${wishlistIds.length} items)`}
               >
-                <Heart className="h-4 w-4" />
+                <Heart className="h-4 w-4 lg:h-[18px] lg:w-[18px]" />
                 {wishlistIds.length > 0 && (
                   <motion.span
                     key={wishlistIds.length}
                     initial={prefersReducedMotion ? false : { scale: 0.6 }}
                     animate={{ scale: 1 }}
                     transition={{ type: "spring", stiffness: 520, damping: 18 }}
-                    className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-[#0D0B09]"
+                    className="absolute -right-1 -top-1 flex h-4 min-w-4 lg:h-5 lg:min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[10px] lg:text-[11px] font-bold text-[#0D0B09]"
                   >
                     {wishlistIds.length}
                   </motion.span>
@@ -369,10 +376,10 @@ export function Navbar() {
 
               <Link
                 href="/account"
-                className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full border border-gold/35 bg-[#0D0B09]/45 text-ivory/90 transition-colors hover:border-gold hover:text-champagne"
+                className="hidden sm:flex h-9 w-9 lg:h-11 lg:w-11 items-center justify-center rounded-full border border-gold/35 bg-[#0D0B09]/45 text-ivory/90 transition-colors hover:border-gold hover:text-champagne"
                 aria-label="Customer account"
               >
-                <User className="h-4 w-4" />
+                <User className="h-4 w-4 lg:h-[18px] lg:w-[18px]" />
               </Link>
 
               <motion.button
@@ -386,17 +393,17 @@ export function Navbar() {
                 }
                 animate={{ scale: 1 }}
                 transition={{ type: "spring", stiffness: 480, damping: 18 }}
-                className="royal-btn-sheen relative inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-1.5 rounded-full bg-gradient-to-r from-[#E6C86E] via-[#D4AF37] to-[#C89D28] px-3 sm:px-4 text-xs font-bold text-[#0D0B09] shadow-[0_6px_18px_-4px_rgba(212,175,55,0.5)] transition-transform hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
+                className="royal-btn-sheen relative inline-flex h-8 sm:h-9 lg:h-11 items-center gap-1.5 lg:gap-2 rounded-full bg-gradient-to-r from-[#E6C86E] via-[#D4AF37] to-[#C89D28] px-3 sm:px-4 lg:px-5 text-xs lg:text-[14px] font-bold text-[#0D0B09] shadow-[0_6px_18px_-4px_rgba(212,175,55,0.5)] transition-transform hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
                 aria-label={`Shopping bag (${itemCount} items)`}
               >
-                <ShoppingBag className="h-3.5 w-3.5" />
+                <ShoppingBag className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
                 <span className="hidden sm:inline">Bag</span>
                 <motion.span
                   key={itemCount}
                   initial={prefersReducedMotion ? false : { scale: 0.55 }}
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", stiffness: 520, damping: 16 }}
-                  className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0D0B09] px-1 text-[10px] font-bold text-champagne tabular-nums"
+                  className="flex h-4 min-w-4 lg:h-5 lg:min-w-5 items-center justify-center rounded-full bg-[#0D0B09] px-1 text-[10px] lg:text-[11px] font-bold text-champagne tabular-nums"
                 >
                   {itemCount}
                 </motion.span>

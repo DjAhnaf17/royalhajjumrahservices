@@ -125,7 +125,7 @@ export default async function OrderConfirmationPage({
               {order.items.map((item) => (
                 <div key={item.id} className="flex justify-between">
                   <span>
-                    {item.productName} × {item.quantity}
+                    {item.productName} {item.variantName} × {item.quantity}
                   </span>
                   <span className="font-medium">
                     {formatCurrency(Number(item.lineTotal))}

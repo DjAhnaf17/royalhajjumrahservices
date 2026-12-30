@@ -477,76 +477,8 @@ export default async function Section({
       break;
     }
 
-    case "inventory": {
-      const rows = await prisma.inventory.findMany({
-        ...paging,
-        where: {
-          OR: [{ product: { name: term } }, { variant: { sku: term } }],
-        },
-        include: { product: true, variant: true },
-        orderBy: { id: "asc" },
-      });
-      more = rows.length > limit;
-      body = rows.slice(0, limit).map((r) => {
-        const available = r.quantity - r.reservedQuantity;
-        const low = available <= r.lowStockThreshold;
-        return (
-          <details key={r.id} className={card}>
-            <summary className={summaryClass}>
-              <div className="flex flex-wrap items-center gap-2">
-                <span>
-                  {r.product.name}
-                  {r.variant?.name ? ` · ${r.variant.name}` : ""}
-                </span>
-                {r.variant?.sku && (
-                  <span className="font-mono text-xs font-normal text-[#665848]">
-                    {r.variant.sku}
-                  </span>
-                )}
-                <span
-                  className={
-                    low
-                      ? "rounded-full border border-amber-700/30 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900"
-                      : "rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#5C440D]"
-                  }
-                >
-                  {available} available{low ? " · Low" : ""}
-                </span>
-              </div>
-              <ChevronDown className="h-4 w-4 text-[#9E7C22] transition-transform group-open:rotate-180" />
-            </summary>
-            <form action={save} className={fields}>
-              <Identity section={section} row={r} />
-              <label>
-                <span>On hand ({r.reservedQuantity} reserved)</span>
-                <input
-                  required
-                  type="number"
-                  min={r.reservedQuantity}
-                  defaultValue={r.quantity}
-                  name="quantity"
-                />
-              </label>
-              <label>
-                <span>Alert threshold</span>
-                <input
-                  required
-                  type="number"
-                  min="0"
-                  defaultValue={r.lowStockThreshold}
-                  name="lowStockThreshold"
-                />
-              </label>
-              <div className="sm:col-span-2 sm:flex sm:justify-end">
-                <button>Save stock</button>
-              </div>
-            </form>
-          </details>
-        );
-      });
-      break;
-    }
-
+    case "inventory":
+      redirect("/admin/store?view=stock")
     case "categories": {
       const rows = await prisma.productCategory.findMany({
         where: { name: term },

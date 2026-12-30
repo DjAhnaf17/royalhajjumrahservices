@@ -15,5 +15,6 @@ export const config = {
     "/api/admin/:path*",
     "/api/inquiries",
     "/api/orders/create",
+    "/api/store",
   ],
 };

@@ -127,8 +127,7 @@ export function PackingChecklistSection({
                     : `Add ${missingProducts.length} Missing Items to Bag`}
                 </Button>
                 <p className="text-[11px] text-ivory/70">
-                  Tip: Use code <strong className="text-gold-light">UMRAH10</strong> in
-                  your bag for 10% off essentials.
+                  Enter a coupon in your bag to check available savings.
                 </p>
               </div>
             </div>

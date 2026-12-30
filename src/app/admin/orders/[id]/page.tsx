@@ -155,7 +155,7 @@ export default async function Detail({
               <span className="tabular-nums">{money(o.subtotal)}</span>
             </div>
             <div className="flex justify-between text-[#665848]">
-              <span>Discount</span>
+              <span>Discount {o.promoCode}</span>
               <span className="tabular-nums">{money(o.discountAmount)}</span>
             </div>
             <div className="flex justify-between text-[#665848]">

@@ -237,7 +237,7 @@ export function CartDrawer() {
                       <Input
                         value={promoInput}
                         onChange={(e) => setPromoInput(e.target.value)}
-                        placeholder="Promo: UMRAH10 or PILGRIM500"
+                        placeholder="Enter coupon code"
                         className="h-9 pl-8 text-xs"
                         aria-label="Promo code"
                       />

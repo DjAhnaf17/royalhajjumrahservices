@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -12,17 +11,12 @@ import {
   FileText,
   IndianRupee,
   Package,
-  PlusCircle,
-  Search,
   ShoppingBag,
   ShoppingCart,
   X,
 } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { StatusPill } from "@/components/admin/status-pill";
 
 interface AdminProps {
@@ -69,6 +63,7 @@ interface AdminProduct {
   categoryName: string;
   price: number;
   compareAtPrice: number | null;
+  lowOption?: { name: string; stock: number; threshold: number } | null;
   stock: number;
   lowStockThreshold: number;
   isActive: boolean;
@@ -95,13 +90,10 @@ export function AdminDashboardClient({
   orders,
   isAdmin,
   products,
-  categories,
   inquiries: initialInquiries,
   packages: initialPackages,
 }: AdminProps) {
-  const [tab, setTab] = useState<
-    "overview" | "products" | "orders" | "travel" | "content"
-  >("overview");
+  const [tab, setTab] = useState<"overview" | "travel">("overview");
 
   const [inquiries, setInquiries] = useState(initialInquiries);
   const [feedback, setFeedback] = useState<{
@@ -109,42 +101,21 @@ export function AdminDashboardClient({
     tone: "ok" | "error";
   } | null>(null);
 
-  const [newProduct, setNewProduct] = useState({
-    categoryId: categories[0]?.id || "",
-    name: "",
-    slug: "",
-    description: "",
-    price: "",
-    imageUrl: "/images/products/ihram-cotton.jpg",
-    stockQuantity: "0",
-  });
-
-  const router = useRouter();
-  const [productQuery, setProductQuery] = useState("");
-  const [stockFilter, setStockFilter] = useState<
-    "all" | "low" | "out" | "hidden"
-  >("all");
-  const lowStock = products.filter(
-    (p) => p.isActive && p.stock <= p.lowStockThreshold
-  );
-
-  const visibleProducts = products.filter((p) => {
-    const q = productQuery.trim().toLowerCase();
-    if (q && !`${p.name} ${p.categoryName} ${p.slug}`.toLowerCase().includes(q))
-      return false;
-    if (stockFilter === "low")
-      return p.stock > 0 && p.stock <= p.lowStockThreshold;
-    if (stockFilter === "out") return p.stock <= 0;
-    if (stockFilter === "hidden") return !p.isActive;
-    return true;
-  });
+  const lowStock = products
+    .filter((p) => p.isActive && p.lowOption)
+    .map((p) => ({
+      ...p,
+      name: p.name + " · " + p.lowOption!.name,
+      stock: p.lowOption!.stock,
+      lowStockThreshold: p.lowOption!.threshold,
+    }));
 
   const notify = (message: string, tone: "ok" | "error" = "ok") =>
     setFeedback({ message, tone });
 
   const handleInquiryStatusChange = async (
     inquiryId: string,
-    status: string
+    status: string,
   ) => {
     setFeedback(null);
     const res = await fetch("/api/admin/inquiries", {
@@ -154,37 +125,11 @@ export function AdminDashboardClient({
     });
     if (res.ok) {
       setInquiries((prev) =>
-        prev.map((i) => (i.id === inquiryId ? { ...i, status } : i))
+        prev.map((i) => (i.id === inquiryId ? { ...i, status } : i)),
       );
       notify("Inquiry status updated.");
     } else {
       notify("Unable to update inquiry status.", "error");
-    }
-  };
-
-  const handleCreateProduct = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFeedback(null);
-    const res = await fetch("/api/admin/products", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newProduct),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      notify(`Created product: ${data.product.name}`);
-      router.refresh();
-      setNewProduct({
-        categoryId: categories[0]?.id || "",
-        name: "",
-        slug: "",
-        description: "",
-        price: "",
-        imageUrl: "/images/products/ihram-cotton.jpg",
-        stockQuantity: "0",
-      });
-    } else {
-      notify(data.error || "Failed to create product.", "error");
     }
   };
 
@@ -223,36 +168,33 @@ export function AdminDashboardClient({
     },
   ];
 
-  const filterChips: {
-    id: typeof stockFilter;
-    label: string;
-    count: number;
-  }[] = [
-    { id: "all", label: "All", count: products.length },
-    {
-      id: "low",
-      label: "Low stock",
-      count: products.filter((p) => p.stock > 0 && p.stock <= p.lowStockThreshold)
-        .length,
-    },
-    {
-      id: "out",
-      label: "Out of stock",
-      count: products.filter((p) => p.stock <= 0).length,
-    },
-    {
-      id: "hidden",
-      label: "Hidden",
-      count: products.filter((p) => !p.isActive).length,
-    },
-  ];
-
   return (
     <div className="space-y-6">
       {/* Segmented Tab Bar */}
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E0D3C0] bg-white/80 p-1.5 shadow-sm backdrop-blur-sm">
         {navItems.map((item) => {
-          if (item.id === "content")return isAdmin?<Link key={item.id} className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium hover:bg-[#EFE7DA]" href="/admin/website"><FileText className="h-4 w-4 text-[#9E7C22]"/>Website settings</Link>:null;
+          if (item.id === "content")
+            return isAdmin ? (
+              <Link
+                key={item.id}
+                className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium hover:bg-[#EFE7DA]"
+                href="/admin/website"
+              >
+                <FileText className="h-4 w-4 text-[#9E7C22]" />
+                Website settings
+              </Link>
+            ) : null;
+          if (item.id === "products")
+            return isAdmin ? (
+              <Link
+                key={item.id}
+                href="/admin/store"
+                className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium hover:bg-[#EFE7DA]"
+              >
+                <Package className="size-4" />
+                Products
+              </Link>
+            ) : null;
           if (item.id === "orders") {
             return (
               <Link
@@ -265,8 +207,7 @@ export function AdminDashboardClient({
               </Link>
             );
           }
-          if (!isAdmin && ["products", "content"].includes(item.id))
-            return null;
+
           const Icon = item.icon;
           const active = tab === item.id;
           return (
@@ -278,12 +219,10 @@ export function AdminDashboardClient({
                 "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer",
                 active
                   ? "bg-gradient-to-r from-[#241A13] to-[#0D0B09] text-[#F3E3B6] shadow-[0_6px_16px_-6px_rgba(13,11,9,0.55)] ring-1 ring-[#D4AF37]/35"
-                  : "text-[#665848] hover:bg-[#EFE7DA] hover:text-[#0D0B09]"
+                  : "text-[#665848] hover:bg-[#EFE7DA] hover:text-[#0D0B09]",
               )}
             >
-              <Icon
-                className={cn("h-4 w-4", active ? "text-[#D4AF37]" : "")}
-              />
+              <Icon className={cn("h-4 w-4", active ? "text-[#D4AF37]" : "")} />
               {item.label}
             </button>
           );
@@ -297,7 +236,7 @@ export function AdminDashboardClient({
             "flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-sm",
             feedback.tone === "error"
               ? "border-red-300 bg-red-50 text-red-900"
-              : "border-emerald-700/25 bg-emerald-50 text-emerald-950"
+              : "border-emerald-700/25 bg-emerald-50 text-emerald-950",
           )}
         >
           <span className="flex items-center gap-2">
@@ -404,7 +343,7 @@ export function AdminDashboardClient({
                 </div>
                 {isAdmin && (
                   <Link
-                    href="/admin/inventory"
+                    href="/admin/store?view=alerts"
                     className="inline-flex items-center gap-1 text-xs font-semibold text-[#9E7C22] transition-colors hover:text-[#241A13]"
                   >
                     Manage stock
@@ -436,7 +375,8 @@ export function AdminDashboardClient({
                           {item.name}
                         </p>
                         <p className="text-xs text-[#665848]">
-                          {item.categoryName} · Alert at {item.lowStockThreshold}
+                          {item.categoryName} · Alert at{" "}
+                          {item.lowStockThreshold}
                         </p>
                       </div>
                       {stockBadge(item)}
@@ -444,187 +384,6 @@ export function AdminDashboardClient({
                   ))}
                 </div>
               )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* PRODUCTS */}
-      {tab === "products" && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          <form
-            onSubmit={handleCreateProduct}
-            className="h-fit lg:col-span-5 rounded-2xl border border-[#E0D3C0] bg-white p-6 shadow-xs space-y-4"
-          >
-            <div className="flex items-center gap-2 border-b border-[#EFE7DA] pb-3">
-              <PlusCircle className="h-4 w-4 text-[#9E7C22]" />
-              <h2 className="font-serif text-xl font-bold text-[#0D0B09]">
-                Add New Product
-              </h2>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-[#241A13]">
-                Category
-              </Label>
-              <select
-                value={newProduct.categoryId}
-                onChange={(e) =>
-                  setNewProduct({ ...newProduct, categoryId: e.target.value })
-                }
-                className="flex h-10 w-full rounded-xl border border-[#D8C9B4] bg-[#FBF8F3] px-3 text-sm focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/25"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-[#241A13]">
-                Product Name
-              </Label>
-              <Input
-                required
-                value={newProduct.name}
-                onChange={(e) =>
-                  setNewProduct({ ...newProduct, name: e.target.value })
-                }
-                placeholder="Pure Combed Cotton Ihram"
-                className="h-10 rounded-xl bg-[#FBF8F3]"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-[#241A13]">
-                URL Slug
-              </Label>
-              <Input
-                required
-                value={newProduct.slug}
-                onChange={(e) =>
-                  setNewProduct({ ...newProduct, slug: e.target.value })
-                }
-                placeholder="organic-cotton-ihram"
-                className="h-10 rounded-xl bg-[#FBF8F3] font-mono text-xs"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-[#241A13]">
-                  Price (INR)
-                </Label>
-                <Input
-                  type="number"
-                  required
-                  value={newProduct.price}
-                  onChange={(e) =>
-                    setNewProduct({ ...newProduct, price: e.target.value })
-                  }
-                  placeholder="1499"
-                  className="h-10 rounded-xl bg-[#FBF8F3]"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-[#241A13]">
-                  Opening Stock
-                </Label>
-                <Input
-                  type="number"
-                  required
-                  value={newProduct.stockQuantity}
-                  onChange={(e) =>
-                    setNewProduct({
-                      ...newProduct,
-                      stockQuantity: e.target.value,
-                    })
-                  }
-                  className="h-10 rounded-xl bg-[#FBF8F3]"
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-[#241A13]">
-                Description
-              </Label>
-              <Input
-                required
-                value={newProduct.description}
-                onChange={(e) =>
-                  setNewProduct({ ...newProduct, description: e.target.value })
-                }
-                placeholder="Short product description"
-                className="h-10 rounded-xl bg-[#FBF8F3]"
-              />
-            </div>
-            <Button
-              type="submit"
-              className="h-11 w-full rounded-xl bg-gradient-to-r from-[#241A13] to-[#0D0B09] font-semibold text-[#F3E3B6] ring-1 ring-[#D4AF37]/30 hover:opacity-95"
-            >
-              Create Product
-            </Button>
-          </form>
-
-          <div className="lg:col-span-7 rounded-2xl border border-[#E0D3C0] bg-white p-6 shadow-xs space-y-4">
-            <div className="space-y-3 border-b border-[#EFE7DA] pb-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-serif text-xl font-bold text-[#0D0B09]">
-                  Prices &amp; Stock ({products.length})
-                </h2>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {filterChips.map((chip) => (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    onClick={() => setStockFilter(chip.id)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
-                      stockFilter === chip.id
-                        ? "border-[#241A13] bg-[#241A13] text-[#F3E3B6]"
-                        : "border-[#E0D3C0] bg-[#FBF8F3] text-[#665848] hover:border-[#D4AF37]"
-                    )}
-                  >
-                    {chip.label}
-                    <span className="opacity-75 tabular-nums">
-                      ({chip.count})
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#665848]" />
-                <Input
-                  value={productQuery}
-                  onChange={(e) => setProductQuery(e.target.value)}
-                  placeholder="Search by name, category, or slug"
-                  className="h-10 rounded-xl bg-[#FBF8F3] pl-9"
-                />
-              </div>
-
-              <p className="text-xs text-[#665848]">
-                Stock decreases automatically on new orders and restores on
-                cancellation or approved restocking.
-              </p>
-            </div>
-
-            <div className="divide-y divide-[#EFE7DA]">
-              {visibleProducts.length === 0 && (
-                <p className="py-8 text-center text-sm text-[#665848]">
-                  No products match this filter.
-                </p>
-              )}
-              {visibleProducts.map((p) => (
-                <ProductStockRow
-                  key={`${p.id}:${p.price}:${p.compareAtPrice}:${p.stock}:${p.lowStockThreshold}:${p.isActive}`}
-                  product={p}
-                  onSaved={(message) => {
-                    notify(message);
-                    router.refresh();
-                  }}
-                />
-              ))}
             </div>
           </div>
         </div>
@@ -738,184 +497,6 @@ export function AdminDashboardClient({
           </div>
         </div>
       )}
-
     </div>
-  );
-}
-
-function ProductStockRow({
-  product,
-  onSaved,
-}: {
-  product: AdminProduct;
-  onSaved: (message: string) => void;
-}) {
-  const [price, setPrice] = useState(String(product.price));
-  const [compareAt, setCompareAt] = useState(
-    product.compareAtPrice ? String(product.compareAtPrice) : ""
-  );
-  const [stock, setStock] = useState(String(product.stock));
-  const [threshold, setThreshold] = useState(String(product.lowStockThreshold));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const dirty =
-    Number(price) !== product.price ||
-    (compareAt === "" ? null : Number(compareAt)) !== product.compareAtPrice ||
-    Number(stock) !== product.stock ||
-    Number(threshold) !== product.lowStockThreshold;
-
-  const save = async (changes: Record<string, unknown>, message: string) => {
-    setSaving(true);
-    setError("");
-    try {
-      const res = await fetch("/api/admin/products", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id, ...changes }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error || "Unable to save.");
-        return;
-      }
-      onSaved(message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    save(
-      {
-        price: Number(price),
-        compareAtPrice: compareAt === "" ? null : Number(compareAt),
-        ...(Number(stock) !== product.stock
-          ? { stockQuantity: Number(stock), expectedStock: product.stock }
-          : {}),
-        ...(Number(threshold) !== product.lowStockThreshold
-          ? { lowStockThreshold: Number(threshold) }
-          : {}),
-      },
-      `Saved ${product.name}.`
-    );
-  };
-
-  const fieldClass = "h-9 rounded-lg bg-[#FBF8F3] text-sm";
-
-  return (
-    <form
-      onSubmit={handleSave}
-      className={cn(
-        "space-y-3 py-4 text-sm transition-colors",
-        dirty ? "border-l-2 border-[#D4AF37] pl-3" : ""
-      )}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 font-semibold text-[#0D0B09]">
-            {product.name}
-            {!product.isActive && <StatusPill status="HIDDEN" />}
-            {dirty && (
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9E7C22]">
-                Unsaved
-              </span>
-            )}
-          </div>
-          <div className="text-xs text-[#665848]">{product.categoryName}</div>
-        </div>
-        {stockBadge(product)}
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="space-y-1">
-          <Label className="text-[11px] font-medium text-[#665848]">
-            Price (INR)
-          </Label>
-          <Input
-            type="number"
-            min="1"
-            step="0.01"
-            required
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            className={fieldClass}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-[11px] font-medium text-[#665848]">
-            Original price
-          </Label>
-          <Input
-            type="number"
-            min="1"
-            step="0.01"
-            placeholder="None"
-            value={compareAt}
-            onChange={(e) => setCompareAt(e.target.value)}
-            className={fieldClass}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-[11px] font-medium text-[#665848]">
-            Stock
-          </Label>
-          <Input
-            type="number"
-            min="0"
-            step="1"
-            required
-            value={stock}
-            onChange={(e) => setStock(e.target.value)}
-            className={fieldClass}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-[11px] font-medium text-[#665848]">
-            Alert at
-          </Label>
-          <Input
-            type="number"
-            min="0"
-            step="1"
-            required
-            value={threshold}
-            onChange={(e) => setThreshold(e.target.value)}
-            className={fieldClass}
-          />
-        </div>
-      </div>
-
-      {error && <p className="text-xs font-medium text-red-700">{error}</p>}
-
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          size="sm"
-          disabled={!dirty || saving}
-          className="rounded-lg bg-[#241A13] text-[#F3E3B6] hover:bg-[#0D0B09]"
-        >
-          {saving ? "Saving…" : "Save changes"}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={saving}
-          onClick={() =>
-            save(
-              { isActive: !product.isActive },
-              product.isActive
-                ? `${product.name} is now hidden from the shop.`
-                : `${product.name} is now visible in the shop.`
-            )
-          }
-          className="rounded-lg border-[#D8C9B4] text-[#241A13] hover:bg-[#EFE7DA]"
-        >
-          {product.isActive ? "Hide from shop" : "Show in shop"}
-        </Button>
-      </div>
-    </form>
   );
 }

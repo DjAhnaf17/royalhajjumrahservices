@@ -42,9 +42,13 @@ export async function getOverview(db: PrismaClient): Promise<Overview> {
       coalesce((SELECT json_agg(r) FROM (
         SELECT p.id,p.name,p.slug,p.price,p.compare_at_price AS "compareAtPrice",
           p.is_active AS "isActive",c.name AS "categoryName",
+          (select json_build_object('name',coalesce(v.name,'Standard'),'stock',s.quantity-s.reserved_quantity,'threshold',s.low_stock_threshold)
+           from inventory s left join product_variants v on s.variant_id=v.id
+           where p.id=s.product_id and coalesce(v.is_active,true) and s.quantity-s.reserved_quantity<=s.low_stock_threshold
+           order by s.quantity-s.reserved_quantity limit 1) AS "lowOption",
           coalesce(i.stock,0) AS stock,coalesce(i.threshold,10) AS "lowStockThreshold"
         FROM products p JOIN product_categories c ON c.id=p.category_id
-        LEFT JOIN (SELECT product_id,sum(quantity) AS stock,
+        LEFT JOIN (SELECT product_id,sum(quantity-reserved_quantity) AS stock,
           (array_agg(low_stock_threshold ORDER BY id))[1] AS threshold
           FROM inventory GROUP BY product_id) i ON i.product_id=p.id
         ORDER BY p.created_at DESC

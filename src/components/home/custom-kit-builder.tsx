@@ -47,9 +47,6 @@ export function CustomKitBuilder({
     [chosenProducts]
   );
 
-  const hasBundleSavings = chosenProducts.length >= 3;
-  const estimatedDiscount = hasBundleSavings ? Math.round(rawTotal * 0.1) : 0;
-
   const handleAddBox = () => {
     addManyItems(
       chosenProducts.map((p) => ({
@@ -82,7 +79,7 @@ export function CustomKitBuilder({
           </h2>
           <p className="mt-3 text-sm sm:text-base text-muted-foreground">
             Pick 3 or more items to assemble a personal departure box or family
-            gift. Apply code <strong>UMRAH10</strong> in your bag for 10% off.
+            gift. Enter a coupon in your bag to check available savings.
           </p>
         </RevealOnScroll>
 
@@ -205,18 +202,10 @@ export function CustomKitBuilder({
                   <span>Selected Items ({chosenProducts.length})</span>
                   <AnimatedCurrency value={rawTotal} currency={currency} />
                 </div>
-                {hasBundleSavings && (
-                  <div className="flex justify-between text-xs text-gold-light">
-                    <span>With Code UMRAH10 (10% off)</span>
-                    <span>
-                      -<AnimatedCurrency value={estimatedDiscount} currency={currency} />
-                    </span>
-                  </div>
-                )}
                 <div className="flex justify-between pt-2 text-lg font-bold text-ivory">
                   <span>Estimated Total</span>
                   <AnimatedCurrency
-                    value={rawTotal - estimatedDiscount}
+                    value={rawTotal}
                     currency={currency}
                     className="text-gold-light"
                   />

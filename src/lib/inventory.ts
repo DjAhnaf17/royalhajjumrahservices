@@ -45,7 +45,7 @@ async function findInventoryRow(tx: Prisma.TransactionClient, line: StockLine) {
     const row = await tx.inventory.findUnique({
       where: { variantId: line.variantId },
     });
-    if (row) return row;
+    return row?.productId===line.productId ? row : null;
   }
   return tx.inventory.findFirst({
     where: { productId: line.productId, variantId: null },
@@ -78,7 +78,7 @@ export async function deductStock(
       const fresh = await tx.inventory.findUnique({ where: { id: row.id } });
       throw new InsufficientStockError(
         line.productName,
-        Math.max(0, fresh?.quantity ?? 0),
+        Math.max(0, (fresh?.quantity ?? 0)-(fresh?.reservedQuantity ?? 0)),
       );
     }
   }

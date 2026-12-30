@@ -31,10 +31,10 @@ export function AnnouncementBar({messages}:{messages:string[]}) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-gold/10 via-gold/50 to-gold/10"
       />
-      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-center gap-3 px-3 text-[11px] font-medium tracking-[0.04em] sm:gap-5 sm:px-6 sm:text-[12.5px]">
+      <div className="mx-auto flex h-full max-w-[1680px] items-center justify-center gap-3 px-3 text-[11px] font-medium tracking-[0.04em] sm:gap-5 sm:px-6 lg:px-8 sm:text-[12.5px]">
         <span
           aria-hidden="true"
-          className="hidden h-px w-16 bg-gradient-to-r from-transparent to-gold/55 md:block lg:w-32"
+          className="hidden h-px w-16 bg-gradient-to-r from-transparent to-gold/55 md:block lg:w-44 xl:w-64"
         />
         <IslamicMotifGlyph className="hidden sm:block opacity-90" />
 
@@ -60,7 +60,7 @@ export function AnnouncementBar({messages}:{messages:string[]}) {
         <IslamicMotifGlyph className="hidden sm:block opacity-90" />
         <span
           aria-hidden="true"
-          className="hidden h-px w-16 bg-gradient-to-l from-transparent to-gold/55 md:block lg:w-32"
+          className="hidden h-px w-16 bg-gradient-to-l from-transparent to-gold/55 md:block lg:w-44 xl:w-64"
         />
       </div>
     </div>

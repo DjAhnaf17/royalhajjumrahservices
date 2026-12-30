@@ -1,3 +1,4 @@
+import { variantLabel } from "@/lib/utils";
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import {
@@ -71,9 +72,11 @@ async function loadProducts(options?: {
     const products = await prisma.product.findMany({
       where: {
         isActive: true,
+        archivedAt: null,
+        category: { isActive: true },
         ...(options?.featuredOnly ? { isFeatured: true } : {}),
         ...(options?.categorySlug && options.categorySlug !== "all"
-          ? { category: { slug: options.categorySlug } }
+          ? { category: { slug: options.categorySlug, isActive: true } }
           : {}),
         ...(options?.search
           ? {
@@ -107,13 +110,27 @@ async function loadProducts(options?: {
               : [{ isFeatured: "desc" }, { createdAt: "desc" }],
     });
 
-    return products.map((p) => {
+    const cards = products.map((p) => {
       const primaryImg = p.images.find((i) => i.isPrimary) ?? p.images[0];
-      const defaultVar = p.variants.find((v) => v.isDefault) ?? p.variants[0];
-      const totalStock = p.inventory.reduce(
-        (sum, inv) => sum + Math.max(0, inv.quantity - inv.reservedQuantity),
-        0,
-      );
+      const gallery = p.images.map((x) => x.url);
+      const stock = (id: string | null) =>
+        p.inventory
+          .filter((x) => x.variantId === id)
+          .reduce(
+            (s, i) => s + Math.max(0, i.quantity - i.reservedQuantity),
+            0,
+          );
+      const variants = p.variants.map((v) => ({
+        id: v.id,
+        name: v.name,
+        color: v.color,
+        size: v.size,
+        price: p.price.plus(v.priceDelta).toNumber(),
+        stock: stock(v.id),
+        gallery: v.gallery.length ? v.gallery : gallery,
+      }));
+      const defaultVar = variants.find((v) => v.stock > 0) ?? variants[0];
+      const totalStock = defaultVar?.stock ?? stock(null);
       const reviewCount = p.reviews.length;
       const averageRating =
         reviewCount > 0
@@ -131,19 +148,30 @@ async function loadProducts(options?: {
         subtitle: p.subtitle,
         categoryName: p.category.name,
         categorySlug: p.category.slug,
-        price: Number(p.price),
+        price: defaultVar?.price ?? Number(p.price),
+        options: variants,
+        gallery,
+        description: p.description,
+        highlights: p.highlights,
+        isBestseller: p.isBestseller,
         compareAtPrice: p.compareAtPrice ? Number(p.compareAtPrice) : null,
         currency: p.currency,
-        primaryImage: primaryImg?.url || "/images/products/ihram-cotton.jpg",
+        primaryImage:
+          defaultVar?.gallery[0] ||
+          primaryImg?.url ||
+          "/images/products/ihram-cotton.jpg",
         primaryImageAlt: primaryImg?.altText || p.name,
         stockQuantity: totalStock,
         averageRating,
         reviewCount,
         isFeatured: p.isFeatured,
         defaultVariantId: defaultVar?.id ?? null,
-        defaultVariantName: defaultVar?.name ?? null,
+        defaultVariantName: defaultVar ? variantLabel(defaultVar) : null,
       };
     });
+    if (options?.sort === "price-asc") cards.sort((a, b) => a.price - b.price);
+    if (options?.sort === "price-desc") cards.sort((a, b) => b.price - a.price);
+    return cards;
   } catch {
     return [];
   }
@@ -335,7 +363,12 @@ export async function getProducts(
         .map((entry) => entry.id),
     );
     return list.filter(
-      (p) => matches.has(p.id) || p.categoryName.toLowerCase().includes(search),
+      (p) =>
+        matches.has(p.id) ||
+        p.options?.some((v) =>
+          [v.color, v.name, v.size].join(" ").toLowerCase().includes(search),
+        ) ||
+        p.categoryName.toLowerCase().includes(search),
     );
   } catch {
     return getCachedProducts(options);

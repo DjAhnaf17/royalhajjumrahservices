@@ -165,7 +165,7 @@ export function CinematicHero({headline}:{headline?:string}) {
     <section
       id="hero"
       ref={sectionRef}
-      className="relative -mt-[86px] flex min-h-[min(100vh-36px,820px)] w-full flex-col justify-between overflow-hidden bg-[#0D0B09] pt-24 sm:pt-28 text-ivory"
+      className="relative -mt-[86px] lg:-mt-[106px] flex min-h-[min(100vh-36px,840px)] w-full flex-col justify-between overflow-hidden bg-[#0D0B09] pt-24 sm:pt-28 lg:pt-32 text-ivory"
       aria-label="Makkah and Madinah hero showcase"
     >
       {/* GSAP-Parallax Background Scenes */}

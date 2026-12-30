@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import type { CartItemData, CurrencyCode } from "@/types";
 import { siteConfig } from "@/config/site";
-import { evaluatePromoCode } from "@/lib/utils";
+import { discount, type Coupon } from "@/lib/store";
 
 interface CartContextValue {
   items: CartItemData[];
@@ -21,7 +21,7 @@ interface CartContextValue {
   promoCode: string;
   promoDiscount: number;
   promoMessage: string;
-  applyPromoCode: (code: string) => { valid: boolean; message: string };
+  applyPromoCode: (code: string) => Promise<void>;
   removePromoCode: () => void;
   isDrawerOpen: boolean;
   openDrawer: () => void;
@@ -52,7 +52,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
   const [currency, setCurrencyState] = useState<CurrencyCode>("INR");
-  const [promoCode, setPromoCode] = useState("");
+  const [coupon, setCoupon] = useState<Coupon | null>(null);
+  const promoCode = coupon?.code ?? "";
   const [promoMessage, setPromoMessage] = useState("");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -93,7 +94,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(recentlyViewedIds));
+      localStorage.setItem(
+        RECENT_STORAGE_KEY,
+        JSON.stringify(recentlyViewedIds),
+      );
     } catch {}
   }, [recentlyViewedIds, hydrated]);
 
@@ -116,12 +120,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           item.id === lineId
             ? {
                 ...item,
+                ...incoming,
                 quantity: Math.min(
-                  item.maxStock || 99,
-                  item.quantity + incoming.quantity
+                  incoming.maxStock,
+                  50,
+                  item.quantity + incoming.quantity,
                 ),
               }
-            : item
+            : item,
         );
       }
       return [...prev, { ...incoming, id: lineId }];
@@ -129,29 +135,34 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setIsDrawerOpen(true);
   }, []);
 
-  const addManyItems = useCallback((incomingList: Omit<CartItemData, "id">[]) => {
-    if (incomingList.length === 0) return;
-    setItems((prev) => {
-      const next = [...prev];
-      for (const incoming of incomingList) {
-        const lineId = `${incoming.productId}:${incoming.variantId ?? "default"}`;
-        const idx = next.findIndex((item) => item.id === lineId);
-        if (idx >= 0) {
-          next[idx] = {
-            ...next[idx],
-            quantity: Math.min(
-              next[idx].maxStock || 99,
-              next[idx].quantity + incoming.quantity
-            ),
-          };
-        } else {
-          next.push({ ...incoming, id: lineId });
+  const addManyItems = useCallback(
+    (incomingList: Omit<CartItemData, "id">[]) => {
+      if (incomingList.length === 0) return;
+      setItems((prev) => {
+        const next = [...prev];
+        for (const incoming of incomingList) {
+          const lineId = `${incoming.productId}:${incoming.variantId ?? "default"}`;
+          const idx = next.findIndex((item) => item.id === lineId);
+          if (idx >= 0) {
+            next[idx] = {
+              ...next[idx],
+              ...incoming,
+              quantity: Math.min(
+                incoming.maxStock,
+                50,
+                next[idx].quantity + incoming.quantity,
+              ),
+            };
+          } else {
+            next.push({ ...incoming, id: lineId });
+          }
         }
-      }
-      return next;
-    });
-    setIsDrawerOpen(true);
-  }, []);
+        return next;
+      });
+      setIsDrawerOpen(true);
+    },
+    [],
+  );
 
   const removeItem = useCallback((id: string) => {
     setItems((prev) => prev.filter((item) => item.id !== id));
@@ -165,15 +176,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems((prev) =>
       prev.map((item) =>
         item.id === id
-          ? { ...item, quantity: Math.min(item.maxStock || 99, quantity) }
-          : item
-      )
+          ? { ...item, quantity: Math.min(item.maxStock, 50, quantity) }
+          : item,
+      ),
     );
   }, []);
 
   const clearCart = useCallback(() => {
     setItems([]);
-    setPromoCode("");
+    setCoupon(null);
     setPromoMessage("");
   }, []);
 
@@ -181,13 +192,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setWishlistIds((prev) =>
       prev.includes(productId)
         ? prev.filter((id) => id !== productId)
-        : [...prev, productId]
+        : [...prev, productId],
     );
   }, []);
 
   const isInWishlist = useCallback(
     (productId: string) => wishlistIds.includes(productId),
-    [wishlistIds]
+    [wishlistIds],
   );
 
   const trackViewedProduct = useCallback((productId: string) => {
@@ -199,38 +210,43 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const itemCount = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity, 0),
-    [items]
+    [items],
   );
 
   const subtotal = useMemo(
-    () => items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
-    [items]
-  );
-
-  const promoResult = useMemo(
     () =>
-      promoCode
-        ? evaluatePromoCode(promoCode, subtotal)
-        : { valid: false, code: "", discountAmount: 0, message: "" },
-    [promoCode, subtotal]
+      items.reduce(
+        (sum, item) => sum + Math.round(item.unitPrice * 100) * item.quantity,
+        0,
+      ) / 100,
+    [items],
   );
 
-  const promoDiscount = promoResult.valid ? promoResult.discountAmount : 0;
-
+  const promoResult = discount(coupon, subtotal);
+  const promoDiscount = promoResult.discountAmount;
   const applyPromoCode = useCallback(
-    (rawCode: string) => {
-      const result = evaluatePromoCode(rawCode, subtotal);
-      if (result.valid) {
-        setPromoCode(result.code);
+    async (rawCode: string) => {
+      setPromoMessage("Checking code…");
+      setCoupon(null);
+      try {
+        const res = await fetch("/api/coupons", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: rawCode }),
+        });
+        if (!res.ok) throw Error();
+        const rule: Coupon | null = await res.json();
+        const result = discount(rule, subtotal);
+        if (result.valid) setCoupon(rule);
+        setPromoMessage(result.message);
+      } catch {
+        setPromoMessage("Could not check the code. Try again.");
       }
-      setPromoMessage(result.message);
-      return { valid: result.valid, message: result.message };
     },
-    [subtotal]
+    [subtotal],
   );
-
   const removePromoCode = useCallback(() => {
-    setPromoCode("");
+    setCoupon(null);
     setPromoMessage("");
   }, []);
 
@@ -252,7 +268,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setCurrency,
       promoCode: promoResult.valid ? promoCode : "",
       promoDiscount,
-      promoMessage,
+      promoMessage: coupon ? promoResult.message : promoMessage,
       applyPromoCode,
       removePromoCode,
       isDrawerOpen,
@@ -279,6 +295,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setCurrency,
       promoCode,
       promoResult.valid,
+      coupon,
+      promoResult.message,
       promoDiscount,
       promoMessage,
       applyPromoCode,
@@ -298,7 +316,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       subtotal,
       shippingFee,
       total,
-    ]
+    ],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

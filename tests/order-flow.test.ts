@@ -4,6 +4,9 @@ import { paymentActions, transitions } from "@/lib/order-policy";
 import { searchOrders } from "@/lib/order-search";
 import { PATCH } from "@/app/api/admin/orders/route";
 import { POST } from "@/app/api/orders/create/route";
+import { POST as adminStore } from "@/app/api/admin/store/route";
+import { POST as customerStore } from "@/app/api/store/route";
+import { getOverview } from "@/lib/admin-overview";
 const ctx = vi.hoisted(() => ({
   role: "",
   db: null as Prisma.TransactionClient | null,
@@ -139,6 +142,114 @@ it.runIf(process.env.ROYAL_DEV_ROLLBACK === "1")(
       );
     } catch (e) {
       if (e !== rollback) throw e;
+    } finally {
+      ctx.db = null;
+      await db.$disconnect();
+    }
+  },
+  90000,
+);
+
+it("protects the admin store and requires an account for customer alerts", async () => {
+  ctx.role = "STAFF";
+  expect((await adminStore(new Request("http://localhost"))).status).toBe(403);
+  expect((await customerStore(new Request("http://localhost"))).status).toBe(
+    401,
+  );
+});
+it.runIf(process.env.ROYAL_DEV_ROLLBACK === "1")(
+  "checks a discounted color purchase and private cost snapshot",
+  async () => {
+    const db = new PrismaClient();
+    const rollback = new Error("intentional rollback"),
+      key = crypto.randomUUID();
+    try {
+      await expect(
+        db.$transaction(
+          async (tx) => {
+            ctx.db = tx;
+            const category = await tx.productCategory.create({
+              data: { name: key, slug: key },
+            });
+            const p = await tx.product.create({
+              data: {
+                categoryId: category.id,
+                slug: key,
+                name: key,
+                description: key,
+                price: 100,
+              },
+            });
+            const v = await tx.productVariant.create({
+              data: {
+                productId: p.id,
+                sku: key,
+                name: "Medium",
+                color: "Cyan",
+                priceDelta: 20,
+                cost: { create: { amount: 55 } },
+                inventory: {
+                  create: { productId: p.id, quantity: 3, reservedQuantity: 1 },
+                },
+              },
+            });
+            const code = "SAVE" + key.slice(0, 8).toUpperCase();
+            await tx.storeCoupon.create({
+              data: { code, percent: true, value: 10, minimum: 200 },
+            });
+            const place = (qty: number, promoCode = code) =>
+              POST(
+                new Request("http://localhost", {
+                  method: "POST",
+                  headers: { "idempotency-key": key },
+                  body: JSON.stringify({
+                    customerName: "Store Test",
+                    customerEmail: "test@example.invalid",
+                    customerPhone: "0000000000",
+                    paymentMethod: "COD",
+                    shippingAddress: {
+                      addressLine1: "Test",
+                      city: "Test",
+                      state: "Test",
+                      postalCode: "000000",
+                    },
+                    promoCode,
+                    items: [
+                      {
+                        productId: p.id,
+                        variantId: v.id,
+                        slug: key,
+                        quantity: qty,
+                      },
+                    ],
+                  }),
+                }),
+              );
+            expect((await place(3)).status).toBe(409);
+            expect((await place(1)).status).toBe(409);
+            expect((await place(2, "EXPIRED-" + key.slice(0, 8))).status).toBe(
+              409,
+            );
+            const r = await place(2);
+            expect(r.status).toBe(200);
+            const { orderNumber } = await r.json();
+            const order = await tx.order.findUniqueOrThrow({
+              where: { orderNumber },
+              include: { saleCost: true, items: true },
+            });
+            expect(order.items[0].variantName).toBe("Medium · Cyan");
+            expect(order.promoCode).toBe(code);
+            expect(Number(order.saleCost?.amount)).toBe(110);
+            expect(Number(order.discountAmount)).toBe(24);
+            const overview = await getOverview(tx as PrismaClient);
+            expect(
+              overview.products.find((x) => x.id === p.id)?.lowOption?.stock,
+            ).toBe(0);
+            throw rollback;
+          },
+          { timeout: 60000 },
+        ),
+      ).rejects.toBe(rollback);
     } finally {
       ctx.db = null;
       await db.$disconnect();

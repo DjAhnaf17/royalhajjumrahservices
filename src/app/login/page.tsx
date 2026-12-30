@@ -34,11 +34,8 @@ export default function LoginPage() {
         return;
       }
 
-      router.push(
-        new URLSearchParams(window.location.search).get("redirect") === "/admin"
-          ? "/admin"
-          : "/account",
-      );
+      const destination=new URLSearchParams(window.location.search).get("redirect")??"";
+      router.push(destination==="/admin"||/^\/products\/[a-z0-9-]+(?:\?option=[a-zA-Z0-9_-]+)?$/.test(destination)?destination:"/account")
       router.refresh();
     } catch (err) {
       setError(

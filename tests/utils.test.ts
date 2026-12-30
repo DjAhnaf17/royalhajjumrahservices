@@ -1,7 +1,7 @@
+import {discount} from "@/lib/store";
 import { describe, expect, it } from "vitest";
 import {
   convertFromINR,
-  evaluatePromoCode,
   formatCurrency,
   generateReferenceCode,
 } from "@/lib/utils";
@@ -18,14 +18,16 @@ describe("Utility & Pricing Helpers", () => {
   });
 
   it("evaluates promo codes UMRAH10 and PILGRIM500 accurately", () => {
-    const tenOff = evaluatePromoCode("umrah10", 2000);
+    const base={active:true,expiresAt:null}
+    const fixed={...base,code:'PILGRIM500',value:500,percent:false,minimum:3000}
+    const tenOff = discount({...base,code:'UMRAH10',value:10,percent:true,minimum:0},2000);
     expect(tenOff.valid).toBe(true);
     expect(tenOff.discountAmount).toBe(200);
 
-    const minNotMet = evaluatePromoCode("PILGRIM500", 2500);
+    const minNotMet = discount(fixed, 2500);
     expect(minNotMet.valid).toBe(false);
 
-    const minMet = evaluatePromoCode("PILGRIM500", 3500);
+    const minMet = discount(fixed, 3500);
     expect(minMet.valid).toBe(true);
     expect(minMet.discountAmount).toBe(500);
   });

@@ -47,7 +47,7 @@ export default async function AdminLayout({
   return (
     <div className="min-h-[calc(100vh-80px)] bg-[#F7F2EA] lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] print:block print:bg-white">
       <aside className="relative border-b border-[#D4AF37]/20 bg-gradient-to-b from-[#0D0B09] via-[#17110C] to-[#0D0B09] text-[#F5EFE6] lg:border-b-0 lg:border-r print:hidden">
-        <div className="lg:sticky lg:top-24 lg:flex lg:h-[calc(100dvh-6rem)] lg:flex-col p-4 sm:p-5 lg:px-0">
+        <div className="lg:sticky lg:top-[106px] lg:flex lg:h-[calc(100dvh-106px)] lg:flex-col p-4 sm:p-5 lg:px-0">
           <details open className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[scrollbar-width:thin] lg:px-5 lg:pb-4">
             <summary className="flex cursor-pointer list-none items-center justify-between rounded-xl border border-[#D4AF37]/25 bg-[#241A13]/75 px-3 py-2.5 lg:hidden">
               <div>
